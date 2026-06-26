@@ -4,10 +4,26 @@ const { run, get, all } = require('../database/db');
 const { authenticate } = require('../middleware/auth');
 const { logActivity } = require('./activity');
 
+function addSchedAliases(row) {
+  if (!row) return row;
+  row.message = row.description;
+  row.alert_time = row.time;
+  return row;
+}
+
 router.get('/', async (req, res) => {
   try {
     const rows = await all('SELECT * FROM schedules ORDER BY time ASC');
-    res.json(rows);
+    res.json({ schedules: rows.map(addSchedAliases) });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+router.get('/all', async (req, res) => {
+  try {
+    const rows = await all('SELECT * FROM schedules ORDER BY time ASC');
+    res.json({ schedules: rows.map(addSchedAliases) });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
@@ -24,13 +40,18 @@ router.get('/active', async (req, res) => {
 
 router.post('/', authenticate, async (req, res) => {
   try {
-    const { title, time, alert_time, date, end_date, repeat_days, description } = req.body;
+    // Map frontend field names to backend
+    const { title, message, alert_time, repeat_days, color, time, date, end_date, description } = req.body;
+    const finalTime = time || alert_time;
+    const finalDesc = description || message || '';
     const result = await run(
-      'INSERT INTO schedules (title, time, alert_time, date, end_date, repeat_days, description, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-      [title, time, alert_time || null, date || null, end_date || null, repeat_days || 'Everyday', description || '', req.admin.id]
+      'INSERT INTO schedules (title, time, alert_time, date, end_date, repeat_days, description, color, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      [title, finalTime, finalTime, date || null, end_date || null, repeat_days || 'Everyday', finalDesc, color || '#3b82f6', req.admin.id]
     );
-    logActivity('create_schedule', `Created schedule: ${title} at ${time}`, 'clock', 'info', req.admin.full_name || req.admin.username, req.admin.id);
+    logActivity('create_schedule', `Created schedule: ${title} at ${finalTime}`, 'clock', 'info', req.admin.full_name || req.admin.username, req.admin.id);
     const schedule = await get('SELECT * FROM schedules WHERE id = ?', [result.lastID]);
+    // Add frontend-friendly aliases
+    if (schedule) { schedule.message = schedule.description; schedule.alert_time = schedule.time; }
     res.json(schedule);
   } catch (err) {
     res.status(500).json({ error: err.message });

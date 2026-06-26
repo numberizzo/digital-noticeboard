@@ -166,6 +166,10 @@ function startScheduleChecker() {
   }, 5000);
 }
 
+// ── Global error handlers ────────────────────────────────────
+process.on('unhandledRejection', (err) => console.error('⚠️ Unhandled Rejection:', err.message));
+process.on('uncaughtException', (err) => console.error('⚠️ Uncaught Exception:', err.message));
+
 // ── Start ─────────────────────────────────────────────────────────────────────
 const PORT = process.env.PORT || 3000;
 initDatabase().then(() => {
@@ -201,7 +205,8 @@ initDatabase().then(() => {
     console.log(`║  📊 Dashboard →  http://${wifiIP}:${PORT}/admin/dash.html        ║`);
     console.log(`║  🖥️ Display  →  http://${wifiIP}:${PORT}/display/display.html    ║`);
     console.log('╚══════════════════════════════════════════════════════════════╝\n');
-    exec(`start http://127.0.0.1:${PORT}`);
+    console.log(`👉 Open http://127.0.0.1:${PORT} in your browser`);
+    try { exec(`start http://127.0.0.1:${PORT}`); } catch(e) { /* ignore */ }
 
     // ── Schedule alert checker ──────────────────────────────────────────────
     startScheduleChecker();

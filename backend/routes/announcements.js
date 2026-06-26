@@ -32,7 +32,16 @@ router.get('/', async (req, res) => {
     if (limit) { sql += ' LIMIT ?'; params.push(parseInt(limit)); }
     if (offset) { sql += ' OFFSET ?'; params.push(parseInt(offset)); }
     const rows = await all(sql, params);
-    res.json(rows);
+    res.json({ announcements: rows });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+router.get('/all', async (req, res) => {
+  try {
+    const rows = await all('SELECT * FROM announcements ORDER BY created_at DESC');
+    res.json({ announcements: rows });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
@@ -63,12 +72,32 @@ router.get('/:id', async (req, res) => {
   }
 });
 
-router.post('/', authenticate, async (req, res) => {
+const uploadFields = upload.fields([
+  { name: 'images', maxCount: 10 },
+  { name: 'videos', maxCount: 5 }
+]);
+
+router.post('/', authenticate, (req, res, next) => {
+  uploadFields(req, res, (err) => {
+    if (err) return res.status(400).json({ error: err.message });
+    next();
+  });
+}, async (req, res) => {
   try {
-    const { title, content, category, priority, status, image, video, target_audience, tags, additional_info, start_date, end_date } = req.body;
+    const { title, content, category, priority, is_pinned, expires_at } = req.body;
+    const imageFiles = req.files?.['images'] || [];
+    const videoFiles = req.files?.['videos'] || [];
+
+    const imageUrls = imageFiles.map(f => '/uploads/images/' + f.filename);
+    const videoUrls = videoFiles.map(f => '/uploads/images/' + f.filename);
+    const imagesJson = JSON.stringify(imageUrls);
+    const videosJson = JSON.stringify(videoUrls);
+    const firstImage = imageUrls[0] || '';
+    const firstVideo = videoUrls[0] || '';
+
     const result = await run(
-      'INSERT INTO announcements (title, content, category, priority, status, image, video, target_audience, tags, additional_info, start_date, end_date, created_by, author) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-      [title, content, category || 'General', priority || 'normal', status || 'active', image || '', video || '', target_audience || 'all', tags || '', additional_info || '', start_date || null, end_date || null, req.admin.id, req.admin.full_name || req.admin.username]
+      'INSERT INTO announcements (title, content, category, priority, status, image, video, images_json, videos_json, is_pinned, start_date, end_date, created_by, author) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      [title, content, category || 'general', priority || 'normal', 'active', firstImage, firstVideo, imagesJson, videosJson, is_pinned === '1' ? 1 : 0, null, expires_at || null, req.admin.id, req.admin.full_name || req.admin.username]
     );
     logActivity('create_notice', `Created notice: ${title}`, 'bullhorn', 'primary', req.admin.full_name || req.admin.username, req.admin.id);
     const announcement = await get('SELECT * FROM announcements WHERE id = ?', [result.lastID]);
@@ -78,9 +107,18 @@ router.post('/', authenticate, async (req, res) => {
   }
 });
 
-router.put('/:id', authenticate, async (req, res) => {
+router.put('/:id', authenticate, (req, res, next) => {
+  if (req.headers['content-type']?.includes('multipart/form-data')) {
+    uploadFields(req, res, (err) => {
+      if (err) return res.status(400).json({ error: err.message });
+      next();
+    });
+  } else {
+    next();
+  }
+}, async (req, res) => {
   try {
-    const { title, content, category, priority, status, image, video, target_audience, tags, additional_info, start_date, end_date } = req.body;
+    const { title, content, category, priority, status, is_active, is_pinned, target_audience, tags, additional_info, start_date, end_date, kept_images, kept_videos } = req.body;
     const fields = [];
     const values = [];
     if (title !== undefined) { fields.push('title = ?'); values.push(title); }
@@ -88,14 +126,41 @@ router.put('/:id', authenticate, async (req, res) => {
     if (category !== undefined) { fields.push('category = ?'); values.push(category); }
     if (priority !== undefined) { fields.push('priority = ?'); values.push(priority); }
     if (status !== undefined) { fields.push('status = ?'); values.push(status); }
-    if (image !== undefined) { fields.push('image = ?'); values.push(image); }
-    if (video !== undefined) { fields.push('video = ?'); values.push(video); }
+    if (is_active !== undefined) { fields.push('status = ?'); values.push(is_active ? 'active' : 'inactive'); }
+    if (is_pinned !== undefined) { fields.push('is_pinned = ?'); values.push(is_pinned === '1' ? 1 : 0); }
     if (target_audience !== undefined) { fields.push('target_audience = ?'); values.push(target_audience); }
     if (tags !== undefined) { fields.push('tags = ?'); values.push(tags); }
     if (additional_info !== undefined) { fields.push('additional_info = ?'); values.push(additional_info); }
     if (start_date !== undefined) { fields.push('start_date = ?'); values.push(start_date); }
     if (end_date !== undefined) { fields.push('end_date = ?'); values.push(end_date); }
-    fields.push('updated_at = datetime("now")');
+
+    // Handle media edit — combine kept + new uploads
+    const imageFiles = req.files?.['images'] || [];
+    const newImageUrls = imageFiles.map(f => '/uploads/images/' + f.filename);
+    let keptImageUrls = [];
+    if (kept_images) { try { keptImageUrls = JSON.parse(kept_images); } catch(e) {} }
+    const allImageUrls = [...keptImageUrls, ...newImageUrls];
+    if (allImageUrls.length) {
+      fields.push('images_json = ?');
+      values.push(JSON.stringify(allImageUrls));
+      fields.push('image = ?');
+      values.push(allImageUrls[0]);
+    }
+
+    const videoFiles = req.files?.['videos'] || [];
+    const newVideoUrls = videoFiles.map(f => '/uploads/images/' + f.filename);
+    let keptVideoUrls = [];
+    if (kept_videos) { try { keptVideoUrls = JSON.parse(kept_videos); } catch(e) {} }
+    const allVideoUrls = [...keptVideoUrls, ...newVideoUrls];
+    if (allVideoUrls.length) {
+      fields.push('videos_json = ?');
+      values.push(JSON.stringify(allVideoUrls));
+      fields.push('video = ?');
+      values.push(allVideoUrls[0]);
+    }
+
+    if (fields.length === 0) return res.status(400).json({ error: 'No fields to update' });
+    fields.push("updated_at = datetime('now')");
     values.push(req.params.id);
     await run(`UPDATE announcements SET ${fields.join(', ')} WHERE id = ?`, values);
     res.json({ success: true });

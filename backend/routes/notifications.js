@@ -7,7 +7,7 @@ router.get('/', authenticate, async (req, res) => {
   try {
     const limit = parseInt(req.query.limit) || 20;
     const rows = await all('SELECT * FROM notifications ORDER BY created_at DESC LIMIT ?', [limit]);
-    res.json(rows);
+    res.json({ notifications: rows });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }

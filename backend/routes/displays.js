@@ -6,7 +6,7 @@ const { authenticate } = require('../middleware/auth');
 router.get('/', authenticate, async (req, res) => {
   try {
     const rows = await all('SELECT * FROM displays ORDER BY created_at DESC');
-    res.json(rows);
+    res.json({ displays: rows });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
@@ -23,10 +23,10 @@ router.get('/active', async (req, res) => {
 
 router.post('/', authenticate, async (req, res) => {
   try {
-    const { name, location, orientation, resolution } = req.body;
+    const { name, location, orientation, resolution, group_name, ip_address } = req.body;
     const result = await run(
-      'INSERT INTO displays (name, location, orientation, resolution) VALUES (?, ?, ?, ?)',
-      [name || 'New Display', location || '', orientation || 'landscape', resolution || '1920x1080']
+      'INSERT INTO displays (name, location, orientation, resolution, group_name, ip_address) VALUES (?, ?, ?, ?, ?, ?)',
+      [name || 'New Display', location || '', orientation || 'landscape', resolution || '1920x1080', group_name || 'Default', ip_address || '']
     );
     res.json({ success: true, id: result.lastID });
   } catch (err) {

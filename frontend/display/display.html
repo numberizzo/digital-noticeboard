@@ -1061,6 +1061,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (showWeather) loadWeather();
     setupBroadcastChannel();
     primeSpeech();
+    autoUnlockAudio();
     if (showQR) initQRCode();
     autoFullscreen();
   } catch (err) {
@@ -1106,6 +1107,7 @@ function primeSpeech() {
   try {
     if (window.speechSynthesis) {
       window.speechSynthesis.cancel();
+      window.speechSynthesis.getVoices();
       const p = new SpeechSynthesisUtterance(' ');
       p.volume = 0;
       p.rate = 1;
@@ -1151,11 +1153,22 @@ function unlockAudio() {
   try {
     if (window.speechSynthesis) {
       window.speechSynthesis.cancel();
+      window.speechSynthesis.getVoices();
       const p = new SpeechSynthesisUtterance(' ');
       p.volume = 0;
+      p.rate = 1;
       window.speechSynthesis.speak(p);
     }
   } catch(e) {}
+}
+function autoUnlockAudio() {
+  unlockAudio();
+  let tries = 0;
+  const iv = setInterval(() => {
+    tries++;
+    unlockAudio();
+    if (tries >= 5 || (audioCtx && audioCtx.state === 'running')) clearInterval(iv);
+  }, 1000);
 }
 
 // ═══════════════════════════════════════════════════════════════
@@ -1685,7 +1698,7 @@ let silentAudio = null;
 function playAudioSilent(clip) {
   try {
     if (!audioCtx) { silentAudioFallback(clip); return; }
-    fetch(`${API}${clip.audio_path}`)
+    fetch(`${API}${clip.file_url}`)
       .then(r => { if (!r.ok) throw new Error('HTTP '+r.status); return r.arrayBuffer(); })
       .then(buf => audioCtx.decodeAudioData(buf))
       .then(audioBuffer => {
@@ -1705,7 +1718,7 @@ function silentAudioFallback(clip) {
     fetch(`${API}/api/voice/${clip.id}/played`, { method: 'PUT' }).catch(() => {});
     if (!silentAudio) silentAudio = document.getElementById('voice-audio');
     if (!silentAudio) return;
-    silentAudio.src = `${API}${clip.audio_path}`;
+    silentAudio.src = `${API}${clip.file_url}`;
     silentAudio.load();
     silentAudio.oncanplaythrough = () => {
       silentAudio.play().catch(() => {});
@@ -1731,7 +1744,7 @@ function processVoiceQueue() {
 
   function playViaAudioContext() {
     if (!audioCtx) { playViaAudioElement(); return; }
-    fetch(`${API}${clip.audio_path}`)
+    fetch(`${API}${clip.file_url}`)
       .then(r => { if (!r.ok) throw new Error('HTTP '+r.status); return r.arrayBuffer(); })
       .then(buf => audioCtx.decodeAudioData(buf))
       .then(audioBuffer => {
@@ -1747,7 +1760,7 @@ function processVoiceQueue() {
 
   function playViaAudioElement() {
     const audio = document.getElementById('voice-audio');
-    audio.src   = `${API}${clip.audio_path}`;
+    audio.src   = `${API}${clip.file_url}`;
     audio.dataset.clipId = clip.id;
     audio.load();
 
@@ -1837,7 +1850,7 @@ function speakTTS(data) {
     utter.lang  = ttsCurrentLang;
     utter.rate  = ttsCurrentRate;
     utter.pitch = ttsCurrentPitch;
-    utter.voice = getPreferredVoice();
+    utter.volume = data.volume || 1;
 
     utter.onend = () => {
       ttsRepeatDone++;
@@ -2021,26 +2034,22 @@ function handleWSMessage(msg) {
       loadAnnouncements();
       break;
 
-    case 'NEW_VOICE':
-      if (data.title && (data.title.startsWith('TTS:') || data.title.startsWith('🚨') || data.title.startsWith('📢'))) {
-        playAudioSilent(data);
-      } else {
-        enqueueVoice(data);
-      }
+    case 'voice_broadcast':
+      enqueueVoice(data);
       break;
 
-    case 'TTS_ANNOUNCE':
+    case 'tts':
       speakTTS(data);
       break;
 
-    case 'EMERGENCY_ALERT':
+    case 'emergency':
       showEmergency(data);
       stopSiren();
       if (data.severity === 'critical') startSiren();
       if (data.voice_alert) showEmergencyVoice(data);
       break;
 
-    case 'EMERGENCY_DISMISS':
+    case 'emergency_dismiss':
       dismissEmergency();
       break;
 

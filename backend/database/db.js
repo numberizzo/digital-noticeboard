@@ -141,27 +141,87 @@ function initDatabase() {
     console.log('🖥️  Default display created');
   }
 
+  const cols = db.prepare("PRAGMA table_info('users')").all().map(c => c.name);
+  if (!cols.includes('phone')) db.exec("ALTER TABLE users ADD COLUMN phone TEXT DEFAULT ''");
+  if (!cols.includes('bio')) db.exec("ALTER TABLE users ADD COLUMN bio TEXT DEFAULT ''");
+  if (!cols.includes('gender')) db.exec("ALTER TABLE users ADD COLUMN gender TEXT DEFAULT ''");
+  if (!cols.includes('department')) db.exec("ALTER TABLE users ADD COLUMN department TEXT DEFAULT ''");
+  if (!cols.includes('position')) db.exec("ALTER TABLE users ADD COLUMN position TEXT DEFAULT ''");
+  if (!cols.includes('notifications_enabled')) db.exec("ALTER TABLE users ADD COLUMN notifications_enabled INTEGER DEFAULT 1");
+
+  const dispCols = db.prepare("PRAGMA table_info('displays')").all().map(c => c.name);
+  if (!dispCols.includes('group_name')) db.exec("ALTER TABLE displays ADD COLUMN group_name TEXT DEFAULT 'Default'");
+  if (!dispCols.includes('ip_address')) db.exec("ALTER TABLE displays ADD COLUMN ip_address TEXT DEFAULT ''");
+
+  // Force-add missing announcements columns (ignore "duplicate column" errors)
+  const addCol = (colDef) => { try { db.exec(`ALTER TABLE announcements ADD COLUMN ${colDef}`); } catch(e) { /* column may already exist */ } };
+  addCol("author TEXT DEFAULT ''");
+  addCol("status TEXT DEFAULT 'active'");
+  addCol("image TEXT DEFAULT ''");
+  addCol("video TEXT DEFAULT ''");
+  addCol("voice_url TEXT DEFAULT ''");
+  addCol("target_audience TEXT DEFAULT 'all'");
+  addCol("tags TEXT DEFAULT ''");
+  addCol("additional_info TEXT DEFAULT ''");
+  addCol("start_date TEXT");
+  addCol("end_date TEXT");
+  addCol("updated_at TEXT DEFAULT (datetime('now'))");
+  addCol("images_json TEXT DEFAULT '[]'");
+  addCol("is_pinned INTEGER DEFAULT 0");
+  addCol("videos_json TEXT DEFAULT '[]'");
+  addCol("translation_sw TEXT DEFAULT ''");
+  addCol("ai_category TEXT DEFAULT ''");
+
+  // Force-add missing voice_recordings columns
+  const addVoiceCol = (colDef) => { try { db.exec(`ALTER TABLE voice_recordings ADD COLUMN ${colDef}`); } catch(e) {} };
+  addVoiceCol("scheduled_at TEXT");
+
+  // Force-add missing schedules columns
+  const addSchedCol = (colDef) => { try { db.exec(`ALTER TABLE schedules ADD COLUMN ${colDef}`); } catch(e) {} };
+  addSchedCol("color TEXT DEFAULT '#3b82f6'");
+  addSchedCol("message TEXT DEFAULT ''");
+
+  // Force-add missing activity_log columns
+  const addActCol = (colDef) => { try { db.exec(`ALTER TABLE activity_log ADD COLUMN ${colDef}`); } catch(e) {} };
+  addActCol("color TEXT DEFAULT 'primary'");
+
+  // Force-add missing notifications columns
+  const addNotifCol = (colDef) => { try { db.exec(`ALTER TABLE notifications ADD COLUMN ${colDef}`); } catch(e) {} };
+  addNotifCol("link TEXT DEFAULT ''");
+
   console.log('✅ Database initialized');
   return Promise.resolve();
 }
 
 function run(sql, params = []) {
-  const d = getDb();
-  const stmt = d.prepare(sql);
-  const result = stmt.run(...params);
-  return Promise.resolve({ lastID: result.lastInsertRowid, changes: result.changes });
+  try {
+    const d = getDb();
+    const stmt = d.prepare(sql);
+    const result = stmt.run(...params);
+    return Promise.resolve({ lastID: result.lastInsertRowid, changes: result.changes });
+  } catch (e) {
+    return Promise.reject(e);
+  }
 }
 
 function get(sql, params = []) {
-  const d = getDb();
-  const stmt = d.prepare(sql);
-  return Promise.resolve(stmt.get(...params));
+  try {
+    const d = getDb();
+    const stmt = d.prepare(sql);
+    return Promise.resolve(stmt.get(...params));
+  } catch (e) {
+    return Promise.reject(e);
+  }
 }
 
 function all(sql, params = []) {
-  const d = getDb();
-  const stmt = d.prepare(sql);
-  return Promise.resolve(stmt.all(...params));
+  try {
+    const d = getDb();
+    const stmt = d.prepare(sql);
+    return Promise.resolve(stmt.all(...params));
+  } catch (e) {
+    return Promise.reject(e);
+  }
 }
 
 module.exports = { initDatabase, run, get, all, getDb };

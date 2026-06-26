@@ -55,7 +55,7 @@ router.get('/public', async (req, res) => {
 router.put('/', authenticate, async (req, res) => {
   try {
     const updates = req.body;
-    const allowed = ['university_name', 'university_motto', 'university_logo', 'university_address', 'primary_color', 'secondary_color', 'accent_color', 'favicon', 'email', 'phone', 'website', 'timezone', 'language', 'date_format', 'time_format', 'week_start', 'academic_year', 'semester'];
+    const allowed = ['university_name', 'university_motto', 'university_logo', 'university_address', 'primary_color', 'secondary_color', 'accent_color', 'favicon', 'email', 'phone', 'website', 'timezone', 'language', 'date_format', 'time_format', 'week_start', 'academic_year', 'semester', 'contact_info', 'bg_color', 'slide_duration', 'weather_city', 'dark_mode', 'tv_mode', 'show_weather', 'show_qr'];
 
     for (const [key, value] of Object.entries(updates)) {
       if (!allowed.includes(key)) continue;

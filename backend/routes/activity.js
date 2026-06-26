@@ -42,7 +42,7 @@ router.get('/', authenticate, async (req, res) => {
       'SELECT * FROM activity_log ORDER BY created_at DESC LIMIT ? OFFSET ?',
       [limit, offset]
     );
-    res.json(rows);
+    res.json({ activities: rows });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }

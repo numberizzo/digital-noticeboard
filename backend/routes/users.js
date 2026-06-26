@@ -6,8 +6,8 @@ const { authenticate, isSuperAdmin } = require('../middleware/auth');
 
 router.get('/', authenticate, isSuperAdmin, async (req, res) => {
   try {
-    const rows = await all('SELECT id, username, full_name, email, role, is_active, created_at, last_login FROM users ORDER BY created_at DESC');
-    res.json(rows);
+    const rows = await all('SELECT id, username, full_name, email, role, is_active, created_at, last_login, department FROM users ORDER BY created_at DESC');
+    res.json({ users: rows });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
@@ -38,6 +38,7 @@ router.put('/:id', authenticate, isSuperAdmin, async (req, res) => {
     if (email !== undefined) { fields.push('email = ?'); values.push(email); }
     if (role !== undefined) { fields.push('role = ?'); values.push(role); }
     if (is_active !== undefined) { fields.push('is_active = ?'); values.push(is_active); }
+    if (department !== undefined) { fields.push('department = ?'); values.push(department); }
     if (password) {
       const hash = await bcrypt.hash(password, 10);
       fields.push('password = ?');
