@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
 <title>EduBoard AI — Dashboard</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
-<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&amp;family=Spline+Sans+Mono:wght@400;500&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=Figtree:wght@400;500;600;700;800&amp;family=Spline+Sans+Mono:wght@400;500&amp;display=swap" rel="stylesheet"/>
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 :root,[data-theme="light"]{--bg:#f5f5f4;--surface:#fff;--surface2:#f9f9f8;--border:#e7e5e4;--text:#1a1917;--text-muted:#78716c;--text-light:#a8a29e;--primary:#1a1917;--primary-hover:#292524;--nav-active-bg:#1a1917;--nav-active-text:#fff;--shadow:0 1px 3px rgba(0,0,0,.08),0 1px 2px rgba(0,0,0,.06);--shadow-hover:0 8px 24px rgba(0,0,0,.12);}
@@ -39,43 +39,47 @@ html,body{height:100%;font-family:'Figtree',sans-serif;background:var(--bg);colo
 @keyframes annRowPulse{0%,100%{border-color:inherit}50%{border-color:rgba(99,102,241,.3)}}
 @keyframes badgeShine{0%{background-position:-200% 0}100%{background-position:200% 0}}
 /* SIDEBAR */
-.sidebar{width:var(--nav-w);background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;flex-shrink:0;overflow-y:auto;overflow-x:hidden;transition:width .3s ease,background .3s;animation:slideInLeft .4s ease both}
+.sidebar{position:fixed;left:0;top:0;height:100vh;width:210px;background:#0F172A;display:flex;flex-direction:column;z-index:1000;overflow-y:auto;overflow-x:hidden;transition:width .3s ease;font-family:'Inter',sans-serif}
 .sidebar.collapsed{width:60px}
-.sidebar.collapsed .sidebar-logo{padding:14px 13px}
-.sidebar.collapsed .logo-text,.sidebar.collapsed .logo-sub,.sidebar.collapsed .nav-label,.sidebar.collapsed .nav-item span,.sidebar.collapsed .admin-info{display:none}
-.sidebar.collapsed .nav-item{justify-content:center;padding:8px}
+.sidebar.collapsed .sidebar-brand-text,
+.sidebar.collapsed .nav-group-label,
+.sidebar.collapsed .nav-item span,
+.sidebar.collapsed .admin-info,
+.sidebar.collapsed .logout-item span{display:none}
+.sidebar.collapsed .nav-item{justify-content:center;padding:10px}
 .sidebar.collapsed .nav-item svg{width:18px;height:18px}
-.sidebar.collapsed .sidebar-bottom{padding:6px}
-.sidebar.collapsed .admin-card{justify-content:center;padding:6px}
-.sidebar.collapsed .nav-section{padding:6px 6px 2px}
-.sidebar.collapsed .sidebar-toggle{transform:rotate(180deg)}
-.sidebar-logo{padding:18px 18px 14px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px}
-.logo-mark{width:34px;height:34px;background:linear-gradient(135deg,var(--ai),var(--ai2));border-radius:8px;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:transform .3s cubic-bezier(.34,1.56,.64,1),box-shadow .3s;cursor:pointer}
-.logo-mark:hover{transform:rotate(12deg) scale(1.12);box-shadow:0 4px 16px rgba(99,102,241,.4)}
-.logo-mark svg{width:17px;height:17px;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.logo-text{font-size:13px;font-weight:800;line-height:1.2}
-.logo-sub{font-size:10px;color:var(--ai);margin-top:1px;font-weight:600}
-.nav-section{padding:10px 10px 2px}
-.nav-label{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--text-light);padding:0 8px 6px}
-.nav-item{display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:8px;font-size:13px;font-weight:500;color:var(--text-muted);cursor:pointer;margin-bottom:2px;text-decoration:none;position:relative;overflow:hidden;transition:background .2s,color .2s,transform .15s,padding-left .2s}
-.nav-item::before{content:'';position:absolute;left:0;top:50%;transform:translateY(-50%);width:3px;height:0;background:var(--primary);border-radius:0 2px 2px 0;transition:height .2s ease}
-.nav-item:hover{background:var(--bg);color:var(--text);transform:translateX(4px);padding-left:14px}
-.nav-item:hover::before{height:55%}
-.nav-item.active{background:var(--nav-active-bg);color:var(--nav-active-text);transform:none;padding-left:10px}
-.nav-item.active::before{display:none}
-.nav-item svg{width:15px;height:15px;flex-shrink:0;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s}
-.nav-item:hover svg{transform:scale(1.2)}
-.sidebar-bottom{margin-top:auto;padding:10px;border-top:1px solid var(--border)}
-.admin-card{display:flex;align-items:center;gap:10px;padding:10px;border-radius:8px;background:var(--bg);cursor:pointer;transition:background .2s,transform .2s,box-shadow .2s}
-.admin-card:hover{background:var(--border);transform:translateY(-2px);box-shadow:var(--shadow-hover)}
-.admin-av{width:34px;height:34px;border-radius:50%;background:var(--border);flex-shrink:0;overflow:hidden;display:flex;align-items:center;justify-content:center;transition:transform .3s}
-.admin-card:hover .admin-av{transform:scale(1.1) rotate(3deg)}
-.admin-av img{width:100%;height:100%;object-fit:cover;display:none}
-.admin-av svg{width:16px;height:16px;stroke:var(--text-muted);fill:none;stroke-width:2}
-.admin-info .admin-name{font-size:13px;font-weight:600}
-.admin-info .admin-role{font-size:11px;color:var(--text-muted)}
+.sidebar.collapsed .sidebar-brand{padding:16px;justify-content:center}
+.sidebar.collapsed .admin-card{justify-content:center;padding:8px}
+.sidebar.collapsed .admin-avatar{width:32px;height:32px}
+.sidebar-brand{padding:20px 18px 16px;display:flex;align-items:center;gap:12px;border-bottom:1px solid rgba(255,255,255,.08)}
+.sidebar-logo-circle{width:38px;height:38px;border-radius:50%;background:linear-gradient(135deg,#2563EB,#7C3AED);display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:transform .3s cubic-bezier(.34,1.56,.64,1)}
+.sidebar-logo-circle:hover{transform:rotate(10deg) scale(1.1)}
+.sidebar-logo-circle svg{width:20px;height:20px;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.sidebar-brand-title{font-size:16px;font-weight:700;color:#fff;line-height:1.2}
+.sidebar-brand-sub{font-size:10px;color:#94A3B8;font-weight:500;margin-top:1px}
+.sidebar-nav{flex:1;overflow-y:auto;padding:12px 0}
+.nav-group{padding:0 12px;margin-bottom:8px}
+.nav-group-label{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:#475569;padding:8px 10px 6px}
+.nav-item{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:8px;font-size:13px;font-weight:500;color:#94A3B8;cursor:pointer;margin-bottom:2px;text-decoration:none;transition:background .15s,color .15s;border:none;background:none;width:100%;text-align:left;font-family:inherit}
+.nav-item:visited{color:#94A3B8}
+.nav-item:hover{background:rgba(255,255,255,.06);color:#fff}
+.nav-item.active{background:#2563EB;color:#fff}
+.nav-item svg{width:16px;height:16px;flex-shrink:0;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.nav-item a{color:inherit;text-decoration:none;display:flex;align-items:center;gap:10px;width:100%}
+.sidebar-footer{border-top:1px solid rgba(255,255,255,.08);padding:10px 12px 12px}
+.logout-item{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:8px;font-size:13px;font-weight:500;color:#EF4444;cursor:pointer;margin-bottom:8px;transition:background .15s;border:none;background:none;width:100%;text-align:left;font-family:inherit}
+.logout-item:hover{background:rgba(239,68,68,.1)}
+.logout-item svg{width:16px;height:16px;flex-shrink:0;stroke:#EF4444;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.admin-card{display:flex;align-items:center;gap:10px;padding:10px;border-radius:8px;cursor:pointer;transition:background .15s;border:none;background:none;width:100%;text-align:left;font-family:inherit}
+.admin-card:hover{background:rgba(255,255,255,.06)}
+.admin-avatar{width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.1);flex-shrink:0;overflow:hidden;display:flex;align-items:center;justify-content:center}
+.admin-avatar img{width:100%;height:100%;object-fit:cover;display:none}
+.admin-avatar svg{width:16px;height:16px;stroke:#94A3B8;fill:none;stroke-width:2}
+.admin-info .admin-name{font-size:13px;font-weight:600;color:#fff}
+.admin-info .admin-role{font-size:11px;color:#94A3B8}
+.main{margin-left:210px;flex:1;display:flex;flex-direction:column;overflow:hidden;transition:margin-left .3s ease}
+.sidebar.collapsed ~ .main{margin-left:60px}
 /* MAIN */
-.main{flex:1;display:flex;flex-direction:column;overflow:hidden}
 .topbar{background:var(--surface);border-bottom:1px solid var(--border);padding:0 20px;height:58px;display:flex;align-items:center;gap:16px;flex-shrink:0;animation:fadeSlideIn .35s ease both;transition:background .3s,margin-left .3s}
 .topbar-left{display:flex;align-items:center;gap:12px;flex-shrink:0}
 .sidebar-toggle{width:34px;height:34px;border:none;border-radius:8px;background:var(--bg);color:var(--text-muted);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:18px;transition:background .2s,color .2s,transform .2s;flex-shrink:0}
@@ -556,40 +560,43 @@ textarea{resize:vertical;min-height:80px}
 <body>
 
 <div class="app">
-  <nav class="sidebar">
-    <div class="sidebar-logo">
-      <div class="logo-mark" title="EduBoard AI">
+  <nav class="sidebar" id="sidebar">
+    <div class="sidebar-brand">
+      <div class="sidebar-logo-circle">
         <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
       </div>
-      <div><div class="logo-text">EduBoard AI</div><div class="logo-sub">AI-Powered Notice Board</div></div>
+      <div class="sidebar-brand-text">
+        <div class="sidebar-brand-title">EduBoard</div>
+        <div class="sidebar-brand-sub">AI-Powered Notice Board</div>
+      </div>
     </div>
-    <div class="nav-section">
-      <div class="nav-label">Main</div>
-      <div class="nav-item active" data-page="dashboard" onclick="navTo('dashboard')"><svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg><span>Dashboard</span></div>
-      <div class="nav-item" id="navNoticeItem" data-page="announcements" onclick="navTo('announcements')"><svg viewBox="0 0 24 24"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg><span>Notices</span></div>
-      <div class="nav-item" data-page="voice" onclick="navTo('voice')"><svg viewBox="0 0 24 24"><path d="M12 1a3 3 0 00-3 3v8a3 3 0 006 0V4a3 3 0 00-3-3z"/><path d="M19 10v2a7 7 0 01-14 0v-2M12 19v4M8 23h8"/></svg><span>Voice &amp; Alert</span></div>
-      <div class="nav-item" data-page="schedules" onclick="navTo('schedules')"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg><span>Schedules</span></div>
+    <div class="sidebar-nav">
+      <div class="nav-group">
+        <div class="nav-group-label">MAIN</div>
+        <div class="nav-item active" data-page="dashboard" onclick="navTo('dashboard')"><svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg><span>Dashboard</span></div>
+        <div class="nav-item" id="navNoticeItem" data-page="announcements" onclick="navTo('announcements')"><svg viewBox="0 0 24 24"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg><span>Announcements</span></div>
+        <div class="nav-item" data-page="voice" onclick="navTo('voice')"><svg viewBox="0 0 24 24"><path d="M12 1a3 3 0 00-3 3v8a3 3 0 006 0V4a3 3 0 00-3-3z"/><path d="M19 10v2a7 7 0 01-14 0v-2M12 19v4M8 23h8"/></svg><span>Voice &amp; Alert</span></div>
+        <div class="nav-item" data-page="schedules" onclick="navTo('schedules')"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg><span>Schedules</span></div>
+        <div class="nav-item admin-only" data-page="analytics" onclick="navTo('analytics')"><svg viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg><span>Analytics</span></div>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-label">ACCOUNT</div>
+        <div class="nav-item" data-page="profile" onclick="navTo('profile')"><svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg><span>My Profile</span></div>
+        <div class="nav-item" data-page="password" onclick="navTo('password')"><svg viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg><span>Change Password</span></div>
+        <div class="nav-item admin-only" data-page="branding" onclick="navTo('branding')"><svg viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5M2 12l10 5 10-5"/></svg><span>Branding</span></div>
+        <div class="nav-item admin-only" data-page="settings" onclick="navTo('settings')"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg><span>Settings</span></div>
+        <div class="nav-item admin-only" data-page="users" onclick="navTo('users')"><svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg><span>Users</span></div>
+        <div class="nav-item admin-only" data-page="displays" onclick="navTo('displays')"><svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg><span>Displays</span></div>
+        <a href="/display/display.html" target="_blank" class="nav-item"><svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg><span>View Display</span></a>
+      </div>
     </div>
-    <div class="nav-section">
-      <div class="nav-label">Management</div>
-      <div class="nav-item admin-only" data-page="displays" onclick="navTo('displays')"><svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg><span>Displays</span></div>
-      <div class="nav-item admin-only" data-page="analytics" onclick="navTo('analytics')"><svg viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg><span>Analytics</span></div>
-      <div class="nav-item admin-only" data-page="branding" onclick="navTo('branding')"><svg viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5M2 12l10 5 10-5"/></svg><span>Branding</span></div>
-    </div>
-    <div class="nav-section">
-      <div class="nav-label">System</div>
-      <div class="nav-item" data-page="profile" onclick="navTo('profile')"><svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg><span>My Profile</span></div>
-      <div class="nav-item" data-page="password" onclick="navTo('password')"><svg viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg><span>Change Password</span></div>
-      <div class="nav-item admin-only" data-page="settings" onclick="navTo('settings')"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg><span>Settings</span></div>
-      <div class="nav-item admin-only" data-page="users" onclick="navTo('users')"><svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg><span>Users</span></div>
-    </div>
-    <div class="nav-section" style="margin-top:6px">
-      <a href="/display/display.html" target="_blank" class="nav-item"><svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg><span>View Display</span></a>
-      <div class="nav-item" onclick="logout()" style="color:#ef4444"><svg viewBox="0 0 24 24" style="stroke:#ef4444"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9"/></svg><span>Logout</span></div>
-    </div>
-    <div class="sidebar-bottom">
+    <div class="sidebar-footer">
+      <div class="logout-item" onclick="logout()">
+        <svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9"/></svg>
+        <span>Logout</span>
+      </div>
       <div class="admin-card" onclick="navTo('profile')">
-        <div class="admin-av" id="sidebarAvWrap"><img id="sidebarAvImg" src="" alt=""/><svg viewBox="0 0 24 24" id="sidebarAvIcon" style="width:20px;height:20px;stroke:var(--text-light);fill:none;stroke-width:1.5"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></div>
+        <div class="admin-avatar" id="sidebarAvWrap"><img id="sidebarAvImg" src="" alt=""/><svg viewBox="0 0 24 24" id="sidebarAvIcon" style="width:20px;height:20px;stroke:#94A3B8;fill:none;stroke-width:1.5"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></div>
         <div class="admin-info"><div class="admin-name" id="sidebarName">Admin</div><div class="admin-role" id="sidebarRole">AI Administrator</div></div>
       </div>
     </div>
