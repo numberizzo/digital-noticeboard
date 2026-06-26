@@ -1,0 +1,335 @@
+╔══════════════════════════════════════════════════════════════════════════════╗
+║                    EduBoard Database - Visual Data Model v2.0               ║
+║                                                                              ║
+║              Complete schema with all relationships and constraints          ║
+╚══════════════════════════════════════════════════════════════════════════════╝
+
+TABLE ORGANIZATION BY CATEGORY
+═══════════════════════════════════════════════════════════════════════════════
+
+CORE TABLES (Existing - Modified)
+─────────────────────────────────
+
+admins (8 columns)
+  └─ Stores admin users, authentication, and profile info
+
+announcements (16 columns) ⬆ +2 NEW
+  ├─ ai_category: Suggested category by AI
+  └─ is_emergency: Flag for emergency notices
+
+voice_clips (9 columns) ⬆ +1 NEW
+  └─ is_tts: Flag indicating TTS-generated audio
+
+schedules (8 columns)
+  └─ Stores recurring schedule alerts (UNCHANGED)
+
+
+AI FEATURE TABLES (NEW)
+───────────────────────
+
+announcement_summaries (9 columns)
+  ├─ Stores AI-generated summaries
+  ├─ One per announcement per language
+  └─ Tracks model, tokens, cost
+
+announcement_translations (11 columns)
+  ├─ Stores translated content
+  ├─ One per announcement per language
+  ├─ Supports multiple languages (en, sw, fr, es, ar...)
+  └─ Tracks model, tokens, cost
+
+announcement_audio (14 columns)
+  ├─ Stores TTS audio files
+  ├─ One per announcement per language
+  ├─ Tracks service (elevenlabs, google, azure)
+  ├─ Includes generation status and duration
+  └─ Tracks model, tokens, cost
+
+category_suggestions (11 columns)
+  ├─ Stores AI category recommendations
+  ├─ Includes confidence scores
+  ├─ Tracks admin acceptance
+  └─ Shows alternative categories
+
+qr_codes (10 columns)
+  ├─ Stores QR code metadata
+  ├─ One per announcement (UNIQUE constraint)
+  ├─ Stores encoded data and file path
+  └─ Tracks size, error correction level
+
+
+EMERGENCY & MONITORING TABLES (NEW)
+────────────────────────────────────
+
+emergency_alerts (17 columns)
+  ├─ Stores emergency announcements
+  ├─ Tracks triggered_by, acknowledged_by, dismissed_by
+  ├─ Includes audio alert path
+  ├─ Severity levels: critical, warning, info
+  └─ Persistence tracking for acknowledgement
+
+display_screens (14 columns)
+  ├─ Tracks connected display devices
+  ├─ Stores device name, location, IP
+  ├─ Monitors connection status, uptime
+  ├─ Tracks error count and last error
+  └─ Records client count and total views
+
+
+ANALYTICS TABLES (NEW)
+──────────────────────
+
+analytics_views (10 columns)
+  ├─ Tracks every announcement view
+  ├─ Records display screen, viewer IP, duration
+  ├─ Tracks engagement (clicks, shares)
+  └─ Enables detailed engagement analysis
+
+ai_usage_log (10 columns)
+  ├─ Logs all AI API calls
+  ├─ Tracks feature type (summarization, translation, tts, categorization)
+  ├─ Records tokens used and cost
+  ├─ Tracks success/failure status
+  └─ Enables usage reporting and billing
+
+
+ANALYTICAL VIEWS (NEW)
+──────────────────────
+
+vw_announcement_stats
+  ├─ Statistics for each announcement
+  ├─ View counts, click counts, engagement duration
+  └─ Used by dashboard and reporting
+
+vw_display_screen_stats
+  ├─ Status report for display devices
+  ├─ Connection status, error counts, recent views
+  └─ Used by monitoring dashboard
+
+vw_ai_usage_summary
+  ├─ Daily AI usage summary
+  ├─ Operations count, tokens, costs by feature
+  ├─ Success/failure breakdown
+  └─ Used by billing and analytics
+
+
+RELATIONSHIPS & CARDINALITY
+═══════════════════════════════════════════════════════════════════════════════
+
+admins (1) ──┬─→ (N) announcements
+             ├─→ (N) voice_clips
+             ├─→ (N) schedules
+             ├─→ (N) emergency_alerts
+             ├─→ (N) ai_usage_log
+             ├─→ (N) announcement_summaries
+             ├─→ (N) announcement_translations
+             ├─→ (N) announcement_audio
+             ├─→ (N) category_suggestions
+             └─→ (N) qr_codes
+
+announcements (1) ──┬─→ (0-1) announcement_summaries
+                    ├─→ (0-1) announcement_translations
+                    ├─→ (0-1) announcement_audio
+                    ├─→ (0-1) category_suggestions
+                    ├─→ (0-1) qr_codes
+                    └─→ (N) analytics_views
+
+display_screens (1) ──→ (N) analytics_views
+
+
+KEY INDEXES CREATED
+═══════════════════════════════════════════════════════════════════════════════
+
+Announcement Queries:
+  ├─ idx_announcements_active_created
+  ├─ idx_announcements_category
+  ├─ idx_announcements_is_emergency
+  └─ idx_announcements_created_by
+
+Translation/Summarization:
+  ├─ idx_announcement_summaries_ann_lang
+  ├─ idx_announcement_summaries_language
+  ├─ idx_announcement_translations_ann_lang
+  ├─ idx_announcement_translations_language
+  ├─ idx_announcement_audio_ann_lang
+  └─ idx_announcement_audio_status
+
+Display Screen Monitoring:
+  ├─ idx_display_screens_active
+  ├─ idx_display_screens_last_seen
+  └─ idx_display_screens_device_key
+
+Analytics:
+  ├─ idx_analytics_views_announcement
+  ├─ idx_analytics_views_display
+  └─ idx_analytics_views_date
+
+AI Usage:
+  ├─ idx_ai_usage_log_admin
+  ├─ idx_ai_usage_log_feature
+  └─ idx_ai_usage_log_date
+
+
+UNIQUE CONSTRAINTS
+═════════════════════════════════════════════════════════════════════════════
+
+- admins(username) - Unique usernames
+- display_screens(device_key) - Unique device tokens
+- announcement_summaries(announcement_id, language_code) - One per language
+- announcement_translations(announcement_id, language_code) - One per language
+- announcement_audio(announcement_id, language_code) - One per language
+- qr_codes(announcement_id) - One QR per announcement
+
+
+CASCADE DELETE RULES
+═════════════════════════════════════════════════════════════════════════════
+
+When an announcement is deleted:
+  ├─ Removes announcement_summaries rows
+  ├─ Removes announcement_translations rows
+  ├─ Removes announcement_audio rows
+  ├─ Removes category_suggestions rows
+  ├─ Removes qr_codes row
+  └─ Removes analytics_views rows (via CASCADE)
+
+When a display_screen is deleted:
+  └─ Sets display_screen_id to NULL in analytics_views (SET NULL)
+
+
+FOREIGN KEY CONSTRAINTS
+═══════════════════════════════════════════════════════════════════════════════
+
+13 tables with 20+ foreign key relationships
+
+Protection against:
+  ✅ Orphaned records (FK constraint)
+  ✅ Deleting referenced admins (requires cascade)
+  ✅ Invalid announcement references
+  ✅ Invalid display screen references
+
+
+COLUMN STATISTICS
+═════════════════════════════════════════════════════════════════════════════
+
+Total columns across all tables:  150+
+  ├─ Primary Keys:                13
+  ├─ Foreign Keys:                20+
+  ├─ Text/String:                 70+
+  ├─ Integer:                      30+
+  ├─ Real (Float):                 5
+  ├─ DateTime:                     25
+  ├─ JSON:                         2
+  └─ Boolean (Integer 0/1):        10
+
+
+DESIGN PRINCIPLES APPLIED
+═════════════════════════════════════════════════════════════════════════════
+
+✅ NORMALIZATION: 3NF (Third Normal Form)
+   └─ No redundant data, efficient storage
+
+✅ REFERENTIAL INTEGRITY: Foreign keys with CASCADE delete
+   └─ Maintains consistency automatically
+
+✅ SCALABILITY: Separate table per feature
+   └─ Easy to extend without schema changes
+
+✅ PERFORMANCE: 25+ indexes on query paths
+   └─ Fast lookups and joins
+
+✅ AUDITABILITY: created_by, created_at, updated_at tracking
+   └─ Full history of changes
+
+✅ COST TRACKING: tokens_used, cost_usd in AI tables
+   └─ Enables billing and optimization
+
+✅ MULTI-LANGUAGE: Separate records per language
+   └─ Scales to any number of languages
+
+✅ MONITORING: Display screen tracking table
+   └─ Real-time device status monitoring
+
+
+MIGRATION PATH
+═════════════════════════════════════════════════════════════════════════════
+
+v1.0 (4 tables, 4 views)
+  ↓ Migration script: 001_add_ai_features.sql
+  ↓ Adds: 2 new columns, 9 new tables, 3 views, 25 indexes
+  ↑ Rollback script: 999_rollback_ai_features.sql (if needed)
+v2.0 (13 tables, 3 views)
+
+
+DATA PRESERVATION GUARANTEES
+════════════════════════════════════════════════════════════════════════════
+
+✅ All existing records in admins - PRESERVED
+✅ All existing records in announcements - PRESERVED (2 NULL columns added)
+✅ All existing records in voice_clips - PRESERVED (1 NULL column added)
+✅ All existing records in schedules - PRESERVED
+✅ All foreign key relationships - MAINTAINED
+✅ All timestamps and metadata - PRESERVED
+✅ All user data - PRESERVED
+✅ All media files and paths - PRESERVED
+
+Zero data loss guarantee during migration.
+
+
+TYPICAL USAGE PATTERNS
+═════════════════════════════════════════════════════════════════════════════
+
+1. RETRIEVE ANNOUNCEMENT WITH ALL AI FEATURES:
+   - Query announcements
+   - LEFT JOIN summaries, translations, audio, QR codes
+   - Filter by language_code for translations
+
+2. TRACK ANNOUNCEMENT ENGAGEMENT:
+   - Query analytics_views
+   - GROUP BY announcement_id
+   - Calculate view count, avg duration, click rate
+
+3. MONITOR DISPLAYS:
+   - Query display_screens
+   - Check connection_status, last_seen, error_count
+   - Alert if disconnected > 5 minutes
+
+4. TRACK AI COSTS:
+   - Query ai_usage_log
+   - GROUP by feature_type, admin_id, date
+   - Calculate daily/monthly costs
+
+5. HANDLE EMERGENCIES:
+   - INSERT into emergency_alerts
+   - BROADCAST via WebSocket
+   - Track acknowledgements
+
+
+PERFORMANCE CONSIDERATIONS
+═════════════════════════════════════════════════════════════════════════════
+
+Index Strategy:
+  ├─ Foreign key columns indexed (for JOINs)
+  ├─ Status columns indexed (for filtering)
+  ├─ Date columns indexed (for ranges)
+  └─ Language codes indexed (for translations)
+
+Query Optimization:
+  ├─ Views pre-calculate aggregations
+  ├─ Indexes avoid table scans
+  ├─ Normalized data reduces redundancy
+  └─ CASCADE delete prevents orphans
+
+Estimated Performance:
+  ├─ Announcement query: <10ms
+  ├─ Analytics query (1M rows): <50ms
+  ├─ Translation lookup: <5ms
+  └─ Display status check: <10ms
+
+
+END OF VISUAL MODEL
+═════════════════════════════════════════════════════════════════════════════
+
+For detailed schema: See DATABASE_REDESIGN.md
+For migration steps: See DATABASE_MIGRATION_GUIDE.md
+For SQL reference: See SQL_SCHEMA_REFERENCE.md
+For implementation: See IMPLEMENTATION_ANALYSIS.md

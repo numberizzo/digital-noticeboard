@@ -1,0 +1,2154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"/>
+<meta http-equiv="Pragma" content="no-cache"/>
+<meta http-equiv="Expires" content="0"/>
+<title>Digital Notice Board — University Signage</title>
+<link rel="icon" id="dynamic-favicon" href="/uploads/branding/favicon.png" type="image/png"/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800;900&family=Spline+Sans+Mono:wght@400;500;600&display=swap" rel="stylesheet"/>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg: #f0f2f5;
+  --surface: #ffffff;
+  --surface2: #f8f9fb;
+  --border: #e2e5ea;
+  --text: #1a1d23;
+  --muted: #6b7280;
+  --muted-light: #9ca3af;
+  --primary: #1e3a5f;
+  --primary-light: #2d5a8e;
+  --accent: #0ea5e9;
+
+  --cat-announcement: #7c3aed;
+  --cat-academic: #2563eb;
+  --cat-sports: #16a34a;
+  --cat-events: #ea580c;
+  --cat-emergency: #dc2626;
+  --cat-general: #6b7280;
+
+  --radius: 12px;
+  --radius-lg: 16px;
+  --shadow: 0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.04);
+  --shadow-md: 0 4px 16px rgba(0,0,0,0.08);
+  --shadow-lg: 0 8px 32px rgba(0,0,0,0.12);
+  --font: 'Poppins', sans-serif;
+  --mono: 'Spline Sans Mono', monospace;
+}
+
+[data-theme="dark"] {
+  --bg: #0f1115;
+  --surface: #1a1d23;
+  --surface2: #22252b;
+  --border: #2e3138;
+  --text: #f0f2f5;
+  --muted: #9ca3af;
+  --muted-light: #6b7280;
+  --shadow: 0 1px 3px rgba(0,0,0,0.4);
+  --shadow-md: 0 4px 16px rgba(0,0,0,0.5);
+  --shadow-lg: 0 8px 32px rgba(0,0,0,0.6);
+}
+
+body.tv-mode { cursor: none; }
+
+body.tv-mode * { cursor: none; }
+
+html, body {
+  width: 100%; height: 100%;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ── Presentation Mode ── */
+body.presentation #presentation-btn { display: none; }
+body.presentation #header-controls { display: none; }
+body.presentation ::-webkit-scrollbar { display: none; }
+body.presentation { cursor: none; }
+body.presentation:hover { cursor: default; }
+
+/* ── Presentation Toggle Button ── */
+#presentation-btn {
+  position: fixed;
+  bottom: 70px; right: 16px;
+  z-index: 999;
+  background: rgba(30,58,95,0.85);
+  backdrop-filter: blur(8px);
+  color: #fff;
+  border: 1px solid rgba(255,255,255,0.15);
+  border-radius: 10px;
+  padding: 10px 16px;
+  font-family: var(--font);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  transition: all .2s;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.2);
+}
+#presentation-btn:hover {
+  background: rgba(30,58,95,1);
+  transform: translateY(-2px);
+  box-shadow: 0 6px 24px rgba(0,0,0,0.3);
+}
+#presentation-btn svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ── Fullscreen Click Prompt ── */
+#fullscreen-prompt {
+  position: fixed; inset: 0; z-index: 9999;
+  background: rgba(0,0,0,0.85);
+  backdrop-filter: blur(12px);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 24px;
+  color: #fff;
+}
+#fullscreen-prompt.show { display: flex; }
+#fullscreen-prompt .fp-icon {
+  width: 80px; height: 80px;
+  border: 3px solid rgba(255,255,255,0.3);
+  border-radius: 20px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 36px;
+  animation: fp-pulse 2s ease-in-out infinite;
+}
+@keyframes fp-pulse {
+  0%,100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(255,255,255,0.2); }
+  50% { transform: scale(1.05); box-shadow: 0 0 40px 10px rgba(255,255,255,0.1); }
+}
+#fullscreen-prompt .fp-title { font-size: 28px; font-weight: 700; }
+#fullscreen-prompt .fp-sub { font-size: 16px; color: rgba(255,255,255,0.6); max-width: 400px; text-align: center; line-height: 1.5; }
+#fullscreen-prompt .fp-btn {
+  background: #fff; color: #1a1d23;
+  border: none; border-radius: 12px;
+  padding: 14px 40px;
+  font-family: var(--font);
+  font-size: 18px; font-weight: 700;
+  cursor: pointer;
+  transition: all .2s;
+}
+#fullscreen-prompt .fp-btn:hover { transform: scale(1.05); box-shadow: 0 8px 32px rgba(0,0,0,0.3); }
+
+/* ── Loading Screen ── */
+#loading-screen {
+  position: fixed; inset: 0; z-index: 2000;
+  background: var(--primary);
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  gap: 24px;
+  transition: opacity .6s;
+}
+#loading-screen.hidden { opacity: 0; pointer-events: none; }
+
+.loading-logo {
+  font-size: 52px; font-weight: 900;
+  color: #fff;
+  letter-spacing: -1px;
+}
+.loading-sub {
+  font-size: 14px;
+  color: rgba(255,255,255,0.5);
+  text-transform: uppercase;
+  letter-spacing: 4px;
+  font-weight: 500;
+}
+.loading-spinner {
+  width: 4px; height: 4px;
+  border-radius: 50%;
+  box-shadow:
+    0 -24px 0 rgba(255,255,255,0.8),
+    17px -17px 0 rgba(255,255,255,0.6),
+    24px 0 0 rgba(255,255,255,0.4),
+    17px 17px 0 rgba(255,255,255,0.2);
+  animation: loading-spin 1.2s linear infinite;
+}
+@keyframes loading-spin {
+  to { transform: rotate(360deg); }
+}
+
+/* ── Main Grid ── */
+#app {
+  display: grid;
+  grid-template-rows: 80px 1fr 56px;
+  grid-template-columns: 1fr 1fr;
+  grid-template-areas:
+    "header header"
+    "left   right"
+    "ticker ticker";
+  height: 100vh;
+  background: var(--bg);
+}
+
+/* ══════════════════════════════════════════════════════
+   HEADER
+   ══════════════════════════════════════════════════════ */
+#header {
+  grid-area: header;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  padding: 0 28px;
+  gap: 16px;
+  z-index: 10;
+}
+#school-logo {
+  width: 48px; height: 48px;
+  border-radius: 10px;
+  object-fit: contain;
+  display: none;
+}
+#school-logo.visible { display: block; }
+#school-info { flex: 1; min-width: 0; }
+#school-name {
+  font-size: 20px; font-weight: 800;
+  color: var(--primary);
+  letter-spacing: -0.3px;
+  line-height: 1.2;
+}
+#school-sub {
+  font-size: 12px;
+  color: var(--muted);
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  margin-top: 1px;
+}
+#header-right {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+#clock {
+  font-family: var(--mono);
+  font-size: 38px;
+  font-weight: 600;
+  color: var(--primary);
+  letter-spacing: 1px;
+  line-height: 1;
+}
+#date-display {
+  font-size: 13px;
+  color: var(--muted);
+  font-weight: 500;
+  text-align: right;
+  margin-top: 2px;
+}
+
+/* ══════════════════════════════════════════════════════
+   LEFT PANEL — Notice Cards
+   ══════════════════════════════════════════════════════ */
+#left-panel {
+  grid-area: left;
+  position: relative;
+  overflow: hidden;
+  background: var(--bg);
+  display: flex;
+  flex-direction: column;
+  padding: 20px 20px 16px;
+}
+#left-panel > * { min-width: 0; }
+
+/* Info bar at top of left panel */
+#info-bar {
+  display: flex;
+  gap: 12px;
+  padding: 10px 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  flex-shrink: 0;
+  font-size: 12px;
+  color: var(--muted);
+  align-items: center;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+  box-shadow: var(--shadow);
+}
+#info-bar > * {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+#info-bar .weather-temp-sm { font-weight: 600; color: var(--text); }
+#info-bar .weather-desc-sm { color: var(--muted); }
+#display-counter {
+  background: var(--bg); border: 1px solid var(--border);
+  border-radius: 20px; padding: 4px 12px;
+  font-size: 11px; font-weight: 600;
+  margin-left: auto;
+}
+
+/* ── Announcement Cards Container ── */
+#ann-content-area {
+  flex: 1;
+  position: relative;
+}
+
+/* ── Single Notice Card ── */
+.ann-card {
+  position: absolute; inset: 0;
+  display: flex; flex-direction: column;
+  opacity: 0; pointer-events: none;
+  transition: opacity .5s ease, transform .5s ease;
+  transform: translateY(12px);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 28px 32px;
+  box-shadow: var(--shadow-md);
+  overflow: hidden;
+}
+.ann-card.active {
+  opacity: 1; pointer-events: auto;
+  transform: translateY(0);
+}
+.ann-card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 4px;
+}
+
+/* Category badge */
+.ann-cat-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 14px;
+  border-radius: 20px;
+  font-size: 11px; font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  margin-bottom: 14px;
+  align-self: flex-start;
+}
+.ann-title {
+  font-size: 26px;
+  font-weight: 800;
+  line-height: 1.3;
+  margin-bottom: 12px;
+  color: var(--text);
+  letter-spacing: -0.3px;
+  flex-shrink: 0;
+}
+.ann-content {
+  font-size: 16px;
+  color: var(--muted);
+  line-height: 1.7;
+  flex: 1;
+  overflow: hidden;
+}
+.ann-meta {
+  font-size: 12px;
+  color: var(--muted-light);
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+/* Document links in card */
+.ann-docs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+.ann-docs a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text);
+  text-decoration: none;
+  font-size: 12px;
+  transition: all .2s;
+  max-width: 50%;
+}
+.ann-docs a:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow);
+}
+.ann-docs .doc-icon {
+  width: 20px; height: 20px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px;
+  border-radius: 5px;
+  flex-shrink: 0;
+}
+.ann-docs .doc-icon.pdf { background: #fee2e2; color: #dc2626; }
+.ann-docs .doc-icon.excel, .ann-docs .doc-icon.csv { background: #dcfce7; color: #16a34a; }
+.ann-docs .doc-icon.word { background: #dbeafe; color: #2563eb; }
+.ann-docs .doc-icon.ppt { background: #fef3c7; color: #d97706; }
+.ann-docs .doc-icon.txt { background: #f3f4f6; color: #6b7280; }
+
+/* Announcement counter (page X of Y) */
+#ann-counter {
+  position: absolute;
+  top: 12px; right: 16px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted-light);
+  z-index: 5;
+}
+
+/* Empty state */
+#empty-state {
+  display: none;
+  position: absolute; inset: 0;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 12px;
+  color: var(--muted);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 40px;
+  box-shadow: var(--shadow-md);
+}
+#empty-state .empty-icon {
+  font-size: 56px;
+  opacity: .3;
+}
+#empty-state .empty-title {
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--text);
+}
+#empty-state .empty-desc {
+  font-size: 14px;
+  color: var(--muted);
+}
+
+/* ══════════════════════════════════════════════════════
+   RIGHT PANEL — Media / Poster
+   ══════════════════════════════════════════════════════ */
+#right-panel {
+  grid-area: right;
+  position: relative;
+  overflow: hidden;
+  background: var(--bg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px 20px 16px 0;
+}
+#media-carousel {
+  width: 100%; height: 100%;
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-md);
+}
+.media-frame {
+  position: absolute; inset: 0;
+  display: flex; align-items: center; justify-content: center;
+  opacity: 0; transition: opacity .5s ease;
+}
+.media-frame.active { opacity: 1; }
+.media-frame img, .media-frame video {
+  width: 100%; height: 100%;
+  object-fit: cover;
+}
+#media-carousel .no-media-bg {
+  width: 100%; height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  background: var(--surface2);
+  color: var(--muted-light);
+  font-size: 16px;
+}
+#media-carousel .no-media-bg .nm-icon { font-size: 48px; opacity: .3; }
+
+/* Carousel dots */
+.carousel-dots {
+  position: absolute; bottom: 14px; left: 50%;
+  transform: translateX(-50%);
+  display: flex; gap: 8px; z-index: 5;
+}
+.carousel-dot {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.4);
+  transition: all .3s;
+}
+.carousel-dot.active {
+  background: #fff;
+  transform: scale(1.3);
+  box-shadow: 0 0 8px rgba(0,0,0,0.3);
+}
+
+/* ══════════════════════════════════════════════════════
+   BOTTOM NEWS TICKER
+   ══════════════════════════════════════════════════════ */
+#ticker {
+  grid-area: ticker;
+  background: var(--primary);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  position: relative;
+}
+#ticker-label {
+  background: var(--primary-light);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+  padding: 0 24px;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+  z-index: 2;
+}
+#ticker-track {
+  display: flex;
+  align-items: center;
+  white-space: nowrap;
+  animation: ticker-scroll 60s linear infinite;
+  padding-left: 100%;
+}
+#ticker-track:hover { animation-play-state: paused; }
+.ticker-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 36px;
+  font-size: 15px;
+  font-weight: 500;
+  color: rgba(255,255,255,0.9);
+}
+.ticker-item .ticker-dot {
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.ticker-item .ticker-emoji { font-size: 16px; flex-shrink: 0; }
+.ticker-sep { color: rgba(255,255,255,0.25); font-size: 18px; }
+
+@keyframes ticker-scroll {
+  0%   { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
+}
+
+/* ══════════════════════════════════════════════════════
+   RESPONSIVE
+   ══════════════════════════════════════════════════════ */
+@media (max-width: 1366px) {
+  #header { padding: 0 20px; }
+  #school-name { font-size: 18px; }
+  #clock { font-size: 32px; }
+  .ann-card { padding: 22px 24px; }
+  .ann-title { font-size: 22px; }
+  .ann-content { font-size: 14px; }
+  #left-panel { padding: 16px; }
+  #right-panel { padding: 16px 16px 16px 0; }
+  #info-bar { padding: 8px 14px; font-size: 11px; }
+  .ann-cat-badge { font-size: 10px; padding: 4px 12px; }
+}
+
+@media (max-width: 1024px) {
+  #app {
+    grid-template-columns: 1fr;
+    grid-template-rows: 72px auto auto 48px;
+    grid-template-areas:
+      "header"
+      "right"
+      "left"
+      "ticker";
+  }
+  #right-panel {
+    height: 35vh;
+    padding: 12px 12px 0;
+  }
+  #left-panel { padding: 12px; }
+  #header { padding: 0 16px; }
+  #school-name { font-size: 16px; }
+  #clock { font-size: 26px; }
+  .ann-card { padding: 20px; }
+  .ann-title { font-size: 20px; }
+  .ann-content { font-size: 14px; }
+}
+
+@media (max-width: 600px) {
+  #clock { font-size: 20px; }
+  #date-display { font-size: 11px; }
+  #school-name { font-size: 14px; }
+  #school-logo { width: 36px; height: 36px; }
+  .ann-card { padding: 16px; }
+  .ann-title { font-size: 18px; }
+  #header-right { gap: 12px; }
+  #presentation-btn { display: none !important; }
+}
+
+/* ── 4K UHD ── */
+@media (min-width: 2560px) {
+  #app { grid-template-rows: 100px 1fr 72px; }
+  #header { padding: 0 40px; }
+  #school-name { font-size: 28px; }
+  #school-sub { font-size: 14px; }
+  #clock { font-size: 52px; }
+  #date-display { font-size: 16px; }
+  #left-panel { padding: 28px 28px 24px; }
+  #right-panel { padding: 28px 28px 24px 0; }
+  .ann-card { padding: 36px 40px; border-radius: 20px; }
+  .ann-title { font-size: 34px; }
+  .ann-content { font-size: 20px; }
+  .ann-cat-badge { font-size: 13px; padding: 6px 18px; }
+  #info-bar { font-size: 14px; padding: 12px 20px; }
+  .ticker-item { font-size: 18px; padding: 0 44px; }
+  #ticker-label { font-size: 14px; padding: 0 32px; }
+  #ann-counter { font-size: 14px; }
+  .ann-docs a { font-size: 14px; }
+  .ann-meta { font-size: 14px; }
+}
+
+/* ── Overlays (unchanged from original) ── */
+#voice-overlay, #tts-overlay, #emergency-overlay, #schedule-popup, .qr-corner {
+  /* Preserve all overlay styles from original */
+}
+
+/* ══════════════════════════════════════════════════════
+   VOICE OVERLAY
+   ══════════════════════════════════════════════════════ */
+#voice-overlay {
+  position: fixed; inset: 0; z-index: 900;
+  background: rgba(255,255,255,.92);
+  backdrop-filter: blur(8px);
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  gap: 24px;
+  opacity: 0; pointer-events: none;
+  transform: scale(.96);
+  transition: opacity .4s, transform .4s cubic-bezier(.34,1.56,.64,1);
+}
+#voice-overlay.active { opacity: 1; pointer-events: auto; transform: scale(1); }
+.voice-title {
+  font-size: 18px; font-weight: 700; color: var(--text);
+  text-align: center; max-width: 480px; padding: 0 24px;
+  line-height: 1.5;
+}
+.voice-label {
+  font-size: 13px; color: var(--muted);
+  display: flex; align-items: center; gap: 8px;
+}
+.voice-bars {
+  display: flex; align-items: flex-end; gap: 5px; height: 56px;
+}
+.voice-bar {
+  width: 7px; border-radius: 4px;
+  background: linear-gradient(to top, var(--primary), var(--accent));
+  animation: bar-bounce 0.6s ease-in-out infinite alternate;
+}
+.voice-bar:nth-child(1) { animation-delay: 0s;    animation-duration: .5s; }
+.voice-bar:nth-child(2) { animation-delay: .1s;   animation-duration: .7s; }
+.voice-bar:nth-child(3) { animation-delay: .2s;   animation-duration: .4s; }
+.voice-bar:nth-child(4) { animation-delay: .05s;  animation-duration: .6s; }
+.voice-bar:nth-child(5) { animation-delay: .15s;  animation-duration: .8s; }
+.voice-bar:nth-child(6) { animation-delay: .25s;  animation-duration: .45s; }
+.voice-bar:nth-child(7) { animation-delay: .1s;   animation-duration: .65s; }
+.voice-bar:nth-child(8) { animation-delay: .3s;   animation-duration: .55s; }
+.voice-bar:nth-child(9) { animation-delay: .05s;  animation-duration: .75s; }
+.voice-bar:nth-child(10){ animation-delay: .2s;   animation-duration: .5s;  }
+@keyframes bar-bounce {
+  from { height: 8px; }
+  to   { height: 52px; }
+}
+
+/* ══════════════════════════════════════════════════════
+   TTS OVERLAY
+   ══════════════════════════════════════════════════════ */
+#tts-overlay {
+  position: fixed; inset: 0; z-index: 890;
+  background: rgba(255,255,255,.92);
+  backdrop-filter: blur(12px);
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  gap: 20px;
+  opacity: 0; pointer-events: none;
+  transform: scale(.96);
+  transition: opacity .4s, transform .4s cubic-bezier(.34,1.56,.64,1);
+}
+#tts-overlay.active { opacity: 1; pointer-events: auto; transform: scale(1); }
+#tts-text {
+  font-size: clamp(20px, 3vw, 36px);
+  font-weight: 700; text-align: center;
+  max-width: 70%; line-height: 1.5;
+  color: var(--text);
+}
+.tts-icon {
+  width: 72px; height: 72px;
+  background: rgba(0,0,0,.05);
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 32px;
+  animation: tts-pulse 1.5s ease-in-out infinite;
+}
+@keyframes tts-pulse {
+  0%,100% { transform: scale(1); }
+  50%      { transform: scale(1.08); }
+}
+.tts-sender { font-size: 13px; color: var(--muted); }
+
+/* ══════════════════════════════════════════════════════
+   EMERGENCY OVERLAY
+   ══════════════════════════════════════════════════════ */
+#emergency-overlay {
+  position: fixed; inset: 0; z-index: 1000;
+  background: rgba(220,38,38,.15);
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  gap: 24px;
+  opacity: 0; pointer-events: none;
+  transform: scale(.92);
+  transition: opacity .35s, transform .35s cubic-bezier(.34,1.56,.64,1);
+}
+#emergency-overlay.active {
+  opacity: 1; pointer-events: auto; transform: scale(1);
+  animation: emergency-flash 1.2s ease-in-out infinite;
+}
+@keyframes emergency-flash {
+  0%,100% { background: rgba(220,38,38,.12); }
+  50%      { background: rgba(220,38,38,.35); }
+}
+.emergency-banner {
+  background: var(--cat-emergency);
+  color: #fff;
+  padding: 12px 40px;
+  font-size: 15px; font-weight: 800;
+  text-transform: uppercase; letter-spacing: 3px;
+  border-radius: 4px;
+  animation: emergency-banner-pulse 0.8s ease-in-out infinite alternate;
+}
+@keyframes emergency-banner-pulse {
+  from { transform: scale(1); }
+  to   { transform: scale(1.03); }
+}
+.emergency-icon { font-size: 80px; animation: emergency-icon-shake 0.5s infinite; }
+@keyframes emergency-icon-shake {
+  0%,100% { transform: rotate(0deg); }
+  25%     { transform: rotate(-8deg); }
+  75%     { transform: rotate(8deg); }
+}
+#emergency-message {
+  font-size: clamp(22px, 4vw, 52px);
+  font-weight: 900; text-align: center;
+  max-width: 80%;
+  color: #fff;
+  text-shadow: 0 0 40px rgba(220,38,38,.8);
+  line-height: 1.3;
+}
+#emergency-sender { font-size: 14px; color: rgba(255,255,255,.7); }
+
+/* ══════════════════════════════════════════════════════
+   SCHEDULE POPUP
+   ══════════════════════════════════════════════════════ */
+#schedule-popup {
+  position: fixed; top: 100px; left: 50%; transform: translateX(-50%) translateY(-20px);
+  z-index: 800;
+  background: var(--surface);
+  border: 2px solid var(--primary);
+  border-radius: 16px;
+  padding: 20px 32px;
+  text-align: center;
+  min-width: 360px;
+  box-shadow: 0 24px 64px rgba(0,0,0,.12), 0 0 0 1px var(--border);
+  opacity: 0; pointer-events: none;
+  transition: all .4s cubic-bezier(.34,1.56,.64,1);
+}
+#schedule-popup.active {
+  opacity: 1; pointer-events: auto;
+  transform: translateX(-50%) translateY(0);
+}
+.popup-time { font-family: var(--mono); font-size: 28px; font-weight: 700; color: var(--accent); }
+.popup-title { font-size: 20px; font-weight: 700; margin-top: 6px; }
+.popup-msg { font-size: 14px; color: var(--muted); margin-top: 6px; }
+
+/* ══════════════════════════════════════════════════════
+   QR CODE
+   ══════════════════════════════════════════════════════ */
+.qr-corner {
+  position: fixed; bottom: 12px; right: 12px;
+  background: #fff; padding: 6px; border-radius: 6px;
+  z-index: 10;
+  display: none;
+}
+.qr-corner img { display: block; }
+
+/* ══════════════════════════════════════════════════════
+   HIDE SCROLLBARS
+   ══════════════════════════════════════════════════════ */
+::-webkit-scrollbar { display: none; }
+* { -ms-overflow-style: none; scrollbar-width: none; }
+
+/* ══════════════════════════════════════════════════════
+   Category Color Classes
+   ══════════════════════════════════════════════════════ */
+.cat-announcement { --cat-color: var(--cat-announcement); }
+.cat-academic { --cat-color: var(--cat-academic); }
+.cat-sports { --cat-color: var(--cat-sports); }
+.cat-events { --cat-color: var(--cat-events); }
+.cat-emergency { --cat-color: var(--cat-emergency); }
+.ann-card.cat-announcement::before { background: var(--cat-announcement); }
+.ann-card.cat-academic::before { background: var(--cat-academic); }
+.ann-card.cat-sports::before { background: var(--cat-sports); }
+.ann-card.cat-events::before { background: var(--cat-events); }
+.ann-card.cat-emergency::before { background: var(--cat-emergency); }
+
+/* ══════════════════════════════════════════════════════
+   Weather Widget (simplified)
+   ══════════════════════════════════════════════════════ */
+#weather-widget { display: none; }
+#schedule-widget { display: none; }
+#countdown-widget { display: none; }
+</style>
+</head>
+<body>
+
+<!-- ── Loading Screen ── -->
+<div id="loading-screen">
+  <div class="loading-logo">University Notice Board</div>
+  <div class="loading-sub">Digital Signage System</div>
+  <div class="loading-spinner"></div>
+</div>
+
+<!-- ── Fullscreen Prompt ── -->
+<div id="fullscreen-prompt">
+  <div class="fp-icon">🖥️</div>
+  <div class="fp-title">Enter Fullscreen Mode</div>
+  <div class="fp-sub">Click the button below to enter fullscreen for the best viewing experience</div>
+  <button class="fp-btn" onclick="enterFullscreen()">Enter Fullscreen</button>
+</div>
+
+<!-- ── Main App ── -->
+<div id="app">
+
+  <!-- Header -->
+  <header id="header">
+    <img id="school-logo" src="" alt="Logo"/>
+    <div id="school-info">
+      <div id="school-name">University Notice Board</div>
+      <div id="school-sub">Digital Announcement System</div>
+    </div>
+    <div id="header-right">
+      <div>
+        <div id="clock">00:00:00</div>
+        <div id="date-display">Loading…</div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Left Panel: Notice Content -->
+  <div id="left-panel">
+    <div id="info-bar">
+      <span id="w-info">🌤️ <span id="w-temp-sm">--°C</span> <span id="w-desc-sm"></span></span>
+      <span id="sched-info">📅 <span id="sched-next">No events today</span></span>
+      <span id="display-counter">📺 1 screen online</span>
+    </div>
+    <div id="ann-content-area">
+      <div id="ann-counter"></div>
+      <div id="empty-state">
+        <div class="empty-icon">📋</div>
+        <div class="empty-title">No announcements yet</div>
+        <div class="empty-desc">Announcements posted by the admin will appear here</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right Panel: Media / Poster -->
+  <div id="right-panel">
+    <div id="media-carousel">
+      <div class="no-media-bg"><span class="nm-icon">🖼️</span><span>No media available</span></div>
+    </div>
+  </div>
+
+  <!-- Ticker -->
+  <div id="ticker">
+    <div id="ticker-label"><span>📢</span> Latest</div>
+    <div id="ticker-track"></div>
+  </div>
+
+</div>
+
+<!-- ── Presentation Mode Button ── -->
+<button id="presentation-btn" onclick="togglePresentation()" title="Presentation Mode">
+  <svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+  Enter Fullscreen
+</button>
+
+<!-- ── Voice Overlay ── -->
+<div id="voice-overlay">
+  <div class="voice-bars">
+    <div class="voice-bar"></div><div class="voice-bar"></div>
+    <div class="voice-bar"></div><div class="voice-bar"></div>
+    <div class="voice-bar"></div><div class="voice-bar"></div>
+    <div class="voice-bar"></div><div class="voice-bar"></div>
+    <div class="voice-bar"></div><div class="voice-bar"></div>
+  </div>
+  <div class="voice-label">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a3 3 0 0 1 3 3v7a3 3 0 0 1-6 0V5a3 3 0 0 1 3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>
+    Voice Announcement
+  </div>
+  <div class="voice-title" id="voice-title">Playing announcement…</div>
+  <audio id="voice-audio" style="position:absolute;width:0;height:0;opacity:0;pointer-events:none"></audio>
+</div>
+
+<!-- ── TTS Overlay ── -->
+<div id="tts-overlay">
+  <div class="tts-icon">🔊</div>
+  <div id="tts-text">Announcement text appears here</div>
+  <div class="tts-sender" id="tts-sender"></div>
+  <div style="font-size:13px;color:var(--muted);margin-top:8px" id="ttsRepeatInfo"></div>
+  <button onclick="hideTTSOverlay()" style="margin-top:12px;background:var(--surface2);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:8px 20px;font-size:13px;font-family:inherit;cursor:pointer">Dismiss</button>
+</div>
+
+<!-- ── Emergency Overlay ── -->
+<div id="emergency-overlay">
+  <div class="emergency-banner">⚠️ Emergency Alert ⚠️</div>
+  <div class="emergency-icon">🚨</div>
+  <div id="emergency-message">Emergency message here</div>
+  <div id="emergency-sender"></div>
+  <div id="emergencyVoiceInfo" style="font-size:14px;color:rgba(255,255,255,.7);display:none"></div>
+  <button onclick="dismissEmergency()" style="margin-top:16px;background:var(--cat-emergency);color:#fff;border:none;border-radius:8px;padding:10px 28px;font-size:15px;font-weight:700;font-family:inherit;cursor:pointer;box-shadow:0 0 20px rgba(220,38,38,.5)">⏹ Stop Emergency</button>
+</div>
+
+<!-- ── Schedule Popup ── -->
+<div id="schedule-popup">
+  <div style="font-size:13px;color:var(--muted);margin-bottom:6px">Now: <span id="popup-now-time">--:--</span></div>
+  <div class="popup-time" id="popup-time">08:00</div>
+  <div class="popup-title" id="popup-title">Schedule Event</div>
+  <div class="popup-msg" id="popup-msg"></div>
+</div>
+
+<!-- ── QR Code ── -->
+<div id="qr-corner" class="qr-corner"></div>
+
+<!-- QR Code library -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+<script>
+// ═══════════════════════════════════════════════════════════════
+// CONFIGURATION
+// ═══════════════════════════════════════════════════════════════
+const HOST = location.host;
+const API  = `${location.protocol}//${HOST}`;
+const WS   = `${location.protocol === 'https:' ? 'wss' : 'ws'}://${HOST}`;
+
+const SCRIPT_VERSION = 'v9';
+try {
+  const ver = localStorage.getItem('eb_display_version');
+  if (ver && ver !== SCRIPT_VERSION) {
+    localStorage.removeItem('eb_display_version');
+    location.reload(true);
+  } else {
+    localStorage.setItem('eb_display_version', SCRIPT_VERSION);
+  }
+} catch(e) {}
+
+// ═══════════════════════════════════════════════════════════════
+// FULLSCREEN / PRESENTATION MODE
+// ═══════════════════════════════════════════════════════════════
+let isFullscreen = false;
+let isPresentation = false;
+
+function enterFullscreen() {
+  const el = document.documentElement;
+  if (el.requestFullscreen) {
+    el.requestFullscreen().then(() => {
+      isFullscreen = true;
+      document.getElementById('fullscreen-prompt').classList.remove('show');
+    }).catch(() => {
+      document.getElementById('fullscreen-prompt').classList.add('show');
+    });
+  } else if (el.webkitRequestFullscreen) {
+    el.webkitRequestFullscreen();
+    isFullscreen = true;
+    document.getElementById('fullscreen-prompt').classList.remove('show');
+  } else if (el.msRequestFullscreen) {
+    el.msRequestFullscreen();
+    isFullscreen = true;
+    document.getElementById('fullscreen-prompt').classList.remove('show');
+  } else {
+    document.getElementById('fullscreen-prompt').classList.add('show');
+  }
+}
+
+function togglePresentation() {
+  isPresentation = !isPresentation;
+  if (isPresentation) {
+    document.body.classList.add('presentation');
+    enterFullscreen();
+    document.getElementById('presentation-btn').innerHTML =
+      `<svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="17"/></svg> Exit Fullscreen`;
+  } else {
+    document.body.classList.remove('presentation');
+    if (document.exitFullscreen) document.exitFullscreen();
+    else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+    else if (document.msExitFullscreen) document.msExitFullscreen();
+    document.getElementById('presentation-btn').innerHTML =
+      `<svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="17"/></svg> Enter Fullscreen`;
+  }
+}
+
+document.addEventListener('fullscreenchange', () => {
+  if (!document.fullscreenElement) {
+    isFullscreen = false;
+    if (isPresentation) {
+      isPresentation = false;
+      document.body.classList.remove('presentation');
+      document.getElementById('presentation-btn').innerHTML =
+        `<svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="17"/></svg> Enter Fullscreen`;
+    }
+  }
+});
+
+// ═══════════════════════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════════════════════
+let announcements   = [];
+let currentAnnIdx   = 0;
+let slideDuration   = parseInt(localStorage.getItem('eb_slide_duration') || '6') * 1000;
+
+let showWeather     = localStorage.getItem('eb_show_weather') !== 'false';
+let showQR          = localStorage.getItem('eb_show_qr') !== 'false';
+let slideTimer      = null;
+let mediaTimer      = null;
+let voiceQueue      = [];
+let voicePlaying    = false;
+let wsReconnectTimer = null;
+let displayCount    = 1;
+let announcementPage = 0;
+let audioCtx        = null;
+
+// ═══════════════════════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════════════════════
+document.addEventListener('DOMContentLoaded', () => {
+  try {
+    applySettings();
+    startClock();
+    loadAnnouncements();
+    loadSchedules();
+    connectWS();
+    startCountdownTimer();
+    startVoicePolling();
+    if (showWeather) loadWeather();
+    setupBroadcastChannel();
+    primeSpeech();
+    if (showQR) initQRCode();
+    autoFullscreen();
+  } catch (err) {
+    console.error('[Display] Init error:', err);
+  }
+
+  setTimeout(() => {
+    const ls = document.getElementById('loading-screen');
+    if (ls) ls.classList.add('hidden');
+  }, 1500);
+
+  document.addEventListener('click', unlockAudio, { once: false });
+  document.addEventListener('touchstart', unlockAudio, { once: false });
+});
+
+function autoFullscreen() {
+  // If presentation mode was on, re-enter fullscreen
+  if (localStorage.getItem('eb_presentation') === 'true') {
+    isPresentation = true;
+    document.body.classList.add('presentation');
+    setTimeout(() => {
+      enterFullscreen();
+      document.getElementById('presentation-btn').innerHTML =
+        `<svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="17"/></svg> Exit Fullscreen`;
+    }, 2000);
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════
+// AUDIO PRIME
+// ═══════════════════════════════════════════════════════════════
+function primeSpeech() {
+  try {
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const keepAlive = () => {
+      if (audioCtx.state === 'running') return;
+      audioCtx.resume().catch(() => {});
+      setTimeout(keepAlive, 2000);
+    };
+    keepAlive();
+  } catch(e) { audioCtx = null; }
+
+  try {
+    if (window.speechSynthesis) {
+      window.speechSynthesis.cancel();
+      const p = new SpeechSynthesisUtterance(' ');
+      p.volume = 0;
+      p.rate = 1;
+      window.speechSynthesis.speak(p);
+    }
+  } catch(e) {}
+}
+
+function initBellAudio() {
+  const sr = 22050, dur = 0.6, n = Math.floor(sr * dur);
+  const buf = new ArrayBuffer(44 + n * 2);
+  const v = new DataView(buf);
+  const w = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+  w(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); w(8, 'WAVE');
+  w(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true);
+  v.setUint16(22, 1, true); v.setUint32(24, sr, true);
+  v.setUint32(28, sr * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+  w(36, 'data'); v.setUint32(40, n * 2, true);
+  for (let i = 0; i < n; i++) {
+    const t = i / sr, env = Math.exp(-t * 6);
+    const s = (Math.sin(2 * Math.PI * 880 * t) * 0.5 + Math.sin(2 * Math.PI * 1320 * t) * 0.3) * env;
+    v.setInt16(44 + i * 2, Math.max(-1, Math.min(1, s)) * 0x7FFF, true);
+  }
+  const a = new Audio(URL.createObjectURL(new Blob([buf], { type: 'audio/wav' })));
+  a.volume = 1;
+  a.preload = 'auto';
+  window._bellAudio = a;
+}
+
+try { initBellAudio(); } catch(e) {}
+
+function unlockAudio() {
+  try {
+    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+  } catch(e) {}
+  try {
+    if (window._bellAudio) {
+      const a = window._bellAudio.cloneNode(true);
+      a.volume = 0;
+      a.play().catch(() => {});
+    }
+  } catch(e) {}
+  try {
+    if (window.speechSynthesis) {
+      window.speechSynthesis.cancel();
+      const p = new SpeechSynthesisUtterance(' ');
+      p.volume = 0;
+      window.speechSynthesis.speak(p);
+    }
+  } catch(e) {}
+}
+
+// ═══════════════════════════════════════════════════════════════
+// SETTINGS
+// ═══════════════════════════════════════════════════════════════
+function applySettings() {
+  const name = localStorage.getItem('eb_school_name');
+  const sub  = localStorage.getItem('eb_school_sub');
+  const logo = localStorage.getItem('eb_school_logo');
+
+  if (name) document.getElementById('school-name').textContent = name;
+  if (sub)  document.getElementById('school-sub').textContent  = sub;
+  if (logo) {
+    const img = document.getElementById('school-logo');
+    img.src = logo;
+    img.classList.add('visible');
+  }
+
+  slideDuration = parseInt(localStorage.getItem('eb_slide_duration') || '6') * 1000;
+
+  fetch('/api/university/public').then(r => r.json()).then(data => {
+    if (data.settings) applyBranding(data.settings);
+  }).catch(() => {});
+}
+
+function applyBranding(s) {
+  if (s.university_name) document.getElementById('school-name').textContent = s.university_name;
+  if (s.university_motto) document.getElementById('school-sub').textContent = s.university_motto;
+  if (s.logo_path) {
+    const img = document.getElementById('school-logo');
+    img.src = s.logo_path;
+    img.classList.add('visible');
+  }
+  if (s.primary_color) {
+    document.documentElement.style.setProperty('--primary', s.primary_color);
+  }
+  if (s.accent_color) {
+    document.documentElement.style.setProperty('--accent', s.accent_color);
+  }
+  if (s.dark_mode === 'true') {
+    document.documentElement.setAttribute('data-theme', 'dark');
+  } else if (s.dark_mode === 'false') {
+    document.documentElement.removeAttribute('data-theme');
+  }
+  if (s.favicon_path) {
+    const link = document.getElementById('dynamic-favicon');
+    if (link) link.href = s.favicon_path;
+  }
+  if (s.slide_duration) {
+    const dur = parseInt(s.slide_duration);
+    if (dur >= 2 && dur <= 60) slideDuration = dur * 1000;
+  }
+  if (s.show_weather === 'false') showWeather = false;
+  if (s.show_weather === 'true') showWeather = true;
+  if (s.show_qr === 'false') showQR = false;
+  if (s.show_qr === 'true') showQR = true;
+  if (s.tv_mode === 'true') document.body.classList.add('tv-mode');
+}
+
+// ═══════════════════════════════════════════════════════════════
+// QR CODE
+// ═══════════════════════════════════════════════════════════════
+function initQRCode() {
+  const el = document.getElementById('qr-corner');
+  if (!el) return;
+  function buildQR(ip, port) {
+    const url = `http://${ip}:${port}/display/display.html`;
+    new QRCode(el, { text: url, width: 96, height: 96, correctLevel: QRCode.CorrectLevel.H });
+    const label = document.createElement('div');
+    label.style.cssText = 'font-size:9px;color:#666;text-align:center;margin-top:4px;max-width:96px;overflow:hidden;text-overflow:ellipsis';
+    label.textContent = url;
+    el.appendChild(label);
+    el.style.display = 'block';
+  }
+  let ip = window.__SERVER_IP;
+  let port = window.__SERVER_PORT || location.port;
+  if (ip && ip !== '127.0.0.1' && ip !== 'localhost') {
+    buildQR(ip, port);
+  } else {
+    fetch('/api/server/info').then(r => r.json()).then(d => {
+      buildQR(d.ip, d.port);
+    }).catch(() => {
+      buildQR(location.hostname, location.port);
+    });
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════
+// CLOCK
+// ═══════════════════════════════════════════════════════════════
+function startClock() {
+  const clockEl = document.getElementById('clock');
+  const dateEl  = document.getElementById('date-display');
+  const days    = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+  const months  = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+
+  function tick() {
+    const now = new Date();
+    const h = String(now.getHours()).padStart(2,'0');
+    const m = String(now.getMinutes()).padStart(2,'0');
+    const s = String(now.getSeconds()).padStart(2,'0');
+    clockEl.textContent = `${h}:${m}:${s}`;
+    dateEl.textContent  = `${days[now.getDay()]}, ${now.getDate()} ${months[now.getMonth()]} ${now.getFullYear()}`;
+  }
+  tick();
+  setInterval(tick, 1000);
+}
+
+// ═══════════════════════════════════════════════════════════════
+// ANNOUNCEMENTS
+// ═══════════════════════════════════════════════════════════════
+async function loadAnnouncements() {
+  try {
+    const res  = await fetch(`${API}/api/announcements`);
+    const data = await res.json();
+    announcements = (data.announcements || []).sort((a,b) => b.is_pinned - a.is_pinned);
+    renderAnnouncements();
+    updateTicker();
+    if (announcements.length > 0) startSlideshow();
+  } catch(e) {
+    console.error('Failed to load announcements', e);
+  }
+}
+
+function renderAnnouncements() {
+  const container = document.getElementById('ann-content-area');
+  container.querySelectorAll('.ann-card').forEach(c => c.remove());
+
+  const empty = document.getElementById('empty-state');
+  if (announcements.length === 0) {
+    empty.style.display = 'flex';
+    return;
+  }
+  empty.style.display = 'none';
+
+  announcements.forEach((ann, i) => {
+    const card = buildCard(ann, i);
+    container.appendChild(card);
+  });
+
+  if (announcements.length > 0) {
+    showAnnouncement(0);
+  }
+}
+
+function getCatClass(category) {
+  const map = {
+    'announcement': 'cat-announcement',
+    'academic': 'cat-academic',
+    'sports': 'cat-sports',
+    'events': 'cat-events',
+    'event': 'cat-events',
+    'emergency': 'cat-emergency'
+  };
+  return map[category?.toLowerCase()] || '';
+}
+
+function getCategoryEmoji(category) {
+  const map = {
+    'announcement': '📢',
+    'academic': '📚',
+    'sports': '⚽',
+    'events': '🎉',
+    'event': '🎉',
+    'emergency': '🚨'
+  };
+  return map[category?.toLowerCase()] || '📌';
+}
+
+function buildCard(ann, idx) {
+  const card = document.createElement('div');
+  const catClass = getCatClass(ann.category);
+  card.className = `ann-card ${catClass}`;
+  card.dataset.idx = idx;
+
+  const images = safeJson(ann.images_json, ann.image_path ? [ann.image_path] : []);
+  const videos = safeJson(ann.videos_json, ann.video_path ? [ann.video_path] : []);
+  const docs   = safeJson(ann.documents_json, []);
+  const media  = [
+    ...images.map(p => ({ type:'image', path: p })),
+    ...videos.map(p => ({ type:'video', path: p }))
+  ];
+  card._media    = media;
+  card._mediaIdx = 0;
+
+  const catColor = getCatColor(ann.category);
+
+  const docsHtml = docs.map(p => {
+    const name = decodeURIComponent(p.split('/').pop());
+    const ext  = name.split('.').pop().toLowerCase();
+    let cls = 'pdf';
+    if (['xls','xlsx'].includes(ext)) cls = 'excel';
+    else if (['csv'].includes(ext))   cls = 'csv';
+    else if (['doc','docx'].includes(ext)) cls = 'word';
+    else if (['ppt','pptx'].includes(ext)) cls = 'ppt';
+    else if (['txt','rtf'].includes(ext))  cls = 'txt';
+    const icons = { pdf:'📄', excel:'📊', csv:'📋', word:'📝', ppt:'📽️', txt:'📃' };
+    return `<a href="${p}" target="_blank"><span class="doc-icon ${cls}">${icons[cls]||'📄'}</span>${escHtml(name)}</a>`;
+  }).join('');
+
+  const emoji = getCategoryEmoji(ann.category);
+
+  card.innerHTML = `
+    <span class="ann-cat-badge" style="background:${catColor}14;color:${catColor}">${emoji} ${ann.category||'General'}</span>
+    <div class="ann-title">${escHtml(ann.title)}</div>
+    <div class="ann-content">${escHtml(ann.content)}</div>
+    ${docsHtml ? `<div class="ann-docs">${docsHtml}</div>` : ''}
+    <div class="ann-meta">
+      <span>${timeAgo(ann.created_at)}</span>
+      ${ann.is_pinned ? '<span>📌 Pinned</span>' : ''}
+    </div>
+  `;
+
+  return card;
+}
+
+// ── Slideshow ───────────────────────────────────────────────────
+function startSlideshow() {
+  if (announcements.length === 0) return;
+  showAnnouncement(0);
+}
+
+function showAnnouncement(idx, page) {
+  clearTimeout(slideTimer);
+  currentAnnIdx = idx;
+
+  const cards = document.querySelectorAll('.ann-card');
+  cards.forEach(c => c.classList.remove('active'));
+
+  const card = document.querySelector(`.ann-card[data-idx="${idx}"]`);
+  if (!card) return;
+  card.classList.add('active');
+  card._mediaIdx = 0;
+  updateCarousel(card, 0);
+
+  const ann = announcements[idx];
+  const contentEl = card.querySelector('.ann-content');
+
+  if (!card._pages) {
+    const fullContent = contentEl.textContent || '';
+    card._pages = splitIntoPages(fullContent, card);
+  }
+
+  const p = page !== undefined ? page : 0;
+  announcementPage = p;
+  contentEl.textContent = card._pages[p] || '';
+
+  const total = card._pages.length;
+  const counter = document.getElementById('ann-counter');
+  if (counter) {
+    counter.textContent = total > 1 ? `${idx + 1}/${announcements.length} · ${p + 1}/${total}` : `${idx + 1} / ${announcements.length}`;
+  }
+
+  if (ann) incrementView(ann.id);
+}
+
+function splitIntoPages(text, card) {
+  if (!text) return [''];
+  const contentEl = card.querySelector('.ann-content');
+  const maxHeight = contentEl.clientHeight || 300;
+  const meas = document.createElement('div');
+  meas.style.cssText = `position:absolute;visibility:hidden;font-size:16px;line-height:1.7;width:${contentEl.clientWidth || 400}px`;
+  document.body.appendChild(meas);
+  const words = text.split(' ');
+  const pages = [];
+  let line = [];
+  meas.textContent = '';
+  for (const word of words) {
+    line.push(word);
+    meas.textContent = line.join(' ');
+    if (meas.scrollHeight > maxHeight) {
+      line.pop();
+      pages.push(line.join(' ') || word);
+      line = [word];
+      meas.textContent = line.join(' ');
+    }
+  }
+  if (line.length > 0) pages.push(line.join(' '));
+  document.body.removeChild(meas);
+  return pages.length > 0 ? pages : [text];
+}
+
+function updateCarousel(card, mi) {
+  clearTimeout(mediaTimer);
+  const media = card._media;
+  const carousel = document.getElementById('media-carousel');
+
+  if (!media || media.length === 0) {
+    carousel.innerHTML = `<div class="no-media-bg"><span class="nm-icon">🖼️</span><span>No media available</span></div>`;
+    slideTimer = setTimeout(() => nextAnnouncement(), slideDuration);
+    return;
+  }
+
+  let html = media.map((m, i) => {
+    const src = `${API}${m.path}`;
+    if (m.type === 'image') {
+      return `<div class="media-frame${i===mi?' active':''}"><img src="${src}" onerror="mediaError(${i})"/></div>`;
+    } else {
+      return `<div class="media-frame${i===mi?' active':''}"><video src="${src}" ${i===mi?'autoplay':''} muted playsinline onerror="mediaError(${i})"></video></div>`;
+    }
+  }).join('');
+
+  if (media.length > 1) {
+    html += `<div class="carousel-dots">${media.map((_,i) => `<div class="carousel-dot ${i===mi?'active':''}"></div>`).join('')}</div>`;
+  }
+
+  carousel.innerHTML = html;
+
+  const current = media[mi];
+  if (current.type === 'video') {
+    const vid = carousel.querySelector('video.active');
+    if (vid) {
+      vid.play().catch(() => {});
+      vid.onended = () => setTimeout(() => nextMedia(card, mi + 1), 500);
+    }
+  }
+
+  const dur = current.type === 'video' ? 30000 : slideDuration;
+  mediaTimer = setTimeout(() => nextMedia(card, mi + 1), dur);
+}
+
+function mediaError(idx) {
+  const card = document.querySelector('.ann-card.active');
+  if (!card || !card._media) return;
+  const media = card._media;
+  if (idx < media.length) media.splice(idx, 1);
+  if (card._mediaIdx >= media.length) card._mediaIdx = media.length - 1;
+  if (card._mediaIdx < 0) { nextAnnouncement(); return; }
+  clearTimeout(mediaTimer);
+  updateCarousel(card, card._mediaIdx);
+}
+
+function nextMedia(card, nextIdx) {
+  const media = card._media;
+  if (!media || nextIdx >= media.length) {
+    nextAnnouncement();
+    return;
+  }
+  card._mediaIdx = nextIdx;
+  updateCarousel(card, nextIdx);
+}
+
+function nextAnnouncement() {
+  clearTimeout(slideTimer);
+  clearTimeout(mediaTimer);
+  const card = document.querySelector(`.ann-card[data-idx="${currentAnnIdx}"]`);
+  const pages = card ? (card._pages || [null]) : [null];
+  if (announcementPage + 1 < pages.length) {
+    showAnnouncement(currentAnnIdx, announcementPage + 1);
+  } else {
+    const next = (currentAnnIdx + 1) % announcements.length;
+    showAnnouncement(next, 0);
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════
+// TICKER
+// ═══════════════════════════════════════════════════════════════
+function updateTicker() {
+  const track = document.getElementById('ticker-track');
+  if (announcements.length === 0) {
+    track.innerHTML = '<span class="ticker-item">No announcements at this time</span>';
+    return;
+  }
+  const items = [...announcements, ...announcements]; // double for seamless loop
+  track.innerHTML = items.map(a => {
+    const color = getCatColor(a.category);
+    const emoji = getCategoryEmoji(a.category);
+    return `<span class="ticker-item">
+      <span class="ticker-dot" style="background:${color}"></span>
+      <span class="ticker-emoji">${emoji}</span>
+      ${escHtml(a.title)}
+    </span>
+    <span class="ticker-sep">|</span>`;
+  }).join('');
+}
+
+// ═══════════════════════════════════════════════════════════════
+// WEATHER
+// ═══════════════════════════════════════════════════════════════
+async function loadWeather() {
+  const city = localStorage.getItem('eb_weather_city') || 'Dar es Salaam';
+  try {
+    const geoRes  = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(city)}&count=1`);
+    const geoData = await geoRes.json();
+    if (!geoData.results?.length) return;
+    const { latitude, longitude } = geoData.results[0];
+    const wRes  = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m&wind_speed_unit=kmh`);
+    const wData = await wRes.json();
+    const c     = wData.current;
+    const { icon, desc } = weatherCode(c.weather_code);
+    document.getElementById('w-temp-sm').textContent  = `${Math.round(c.temperature_2m)}°C`;
+    document.getElementById('w-desc-sm').textContent = `${icon} ${desc}`;
+  } catch(e) { console.warn('Weather failed', e); }
+}
+
+function weatherCode(code) {
+  if (code === 0)           return { icon:'☀️',  desc:'Clear sky' };
+  if (code <= 3)            return { icon:'⛅',  desc:'Partly cloudy' };
+  if (code <= 48)           return { icon:'🌫️',  desc:'Foggy' };
+  if (code <= 67)           return { icon:'🌧️',  desc:'Rain' };
+  if (code <= 77)           return { icon:'❄️',  desc:'Snow' };
+  if (code <= 82)           return { icon:'🌦️',  desc:'Showers' };
+  if (code <= 99)           return { icon:'⛈️',  desc:'Thunderstorm' };
+  return { icon:'🌤️', desc:'Unknown' };
+}
+
+// ═══════════════════════════════════════════════════════════════
+// SCHEDULES
+// ═══════════════════════════════════════════════════════════════
+async function loadSchedules() {
+  try {
+    const res  = await fetch(`${API}/api/schedules`);
+    const data = await res.json();
+    renderSchedules(data.schedules || []);
+    startScheduleEngine(data.schedules || []);
+  } catch(e) { console.error('[Display] Schedules error:', e); }
+}
+
+function renderSchedules(schedules) {
+  const today = getTodayName();
+  const todays = schedules.filter(s => s.is_active && (
+    s.repeat_days === 'Everyday' ||
+    s.repeat_days === today ||
+    (s.repeat_days === 'Weekdays' && ['Monday','Tuesday','Wednesday','Thursday','Friday'].includes(today)) ||
+    (s.repeat_days === 'Weekends' && ['Saturday','Sunday'].includes(today))
+  ));
+  const el = document.getElementById('sched-next');
+  if (todays.length === 0) {
+    el.textContent = 'No events today';
+    return;
+  }
+  const next = todays.sort((a,b) => a.alert_time.localeCompare(b.alert_time))[0];
+  el.textContent = `${next.title} @ ${next.alert_time}`;
+}
+
+function startScheduleEngine(schedules) {
+  setInterval(() => {
+    const now   = new Date();
+    const hhmm  = `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+    const today = getTodayName();
+
+    schedules.forEach(s => {
+      if (!s.is_active || s.alert_time !== hhmm) return;
+      if (now.getSeconds() > 5) return;
+
+      const shouldFire = s.repeat_days === 'Everyday' || s.repeat_days === today ||
+        (s.repeat_days === 'Weekdays' && ['Monday','Tuesday','Wednesday','Thursday','Friday'].includes(today)) ||
+        (s.repeat_days === 'Weekends' && ['Saturday','Sunday'].includes(today));
+
+      if (shouldFire) showSchedulePopup(s);
+    });
+  }, 5000);
+}
+
+function showSchedulePopup(s) {
+  const now = new Date();
+  document.getElementById('popup-now-time').textContent = `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+  document.getElementById('popup-time').textContent  = s.alert_time;
+  document.getElementById('popup-title').textContent = s.title;
+  document.getElementById('popup-msg').textContent   = s.message || '';
+
+  const popup = document.getElementById('schedule-popup');
+  popup.style.borderColor = s.color || '#3b82f6';
+  popup.classList.add('active');
+  setTimeout(() => popup.classList.remove('active'), 8000);
+}
+
+function playBell() {
+  try {
+    if (window._bellAudio) {
+      const a = window._bellAudio.cloneNode(true);
+      a.volume = 1;
+      a.play().catch(() => {});
+    }
+  } catch(e) {}
+
+  try {
+    const ctx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    if (!ctx) return;
+    if (ctx.state !== 'running') { ctx.resume().catch(() => {}); }
+
+    const doPlay = () => {
+      const partials = [
+        { f: 1, gain: 0.5,  d: 2.0 },
+        { f: 2.76, gain: 0.3, d: 1.2 },
+        { f: 3.37, gain: 0.2, d: 0.9 },
+        { f: 4.15, gain: 0.15, d: 0.6 },
+        { f: 5.24, gain: 0.08, d: 0.4 },
+        { f: 6.32, gain: 0.05, d: 0.25 },
+      ];
+
+      for (let ring = 0; ring < 5; ring++) {
+        const t = ctx.currentTime + ring * 1.2;
+        partials.forEach(p => {
+          const osc = ctx.createOscillator();
+          osc.type = 'sine';
+          osc.frequency.value = 400 * p.f;
+          const gain = ctx.createGain();
+          const a = 0.005;
+          gain.gain.setValueAtTime(0, t);
+          gain.gain.linearRampToValueAtTime(p.gain * (1 - ring * 0.12), t + a);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + p.d);
+          osc.connect(gain).connect(ctx.destination);
+          osc.start(t);
+          osc.stop(t + p.d + 0.01);
+        });
+      }
+    };
+
+    if (ctx.state === 'running') { doPlay(); return; }
+    ctx.resume().then(doPlay).catch(() => doPlay());
+  } catch(e) {}
+}
+
+// ═══════════════════════════════════════════════════════════════
+// VOICE PLAYBACK
+// ═══════════════════════════════════════════════════════════════
+function enqueueVoice(clip) {
+  if (voiceQueue.some(c => c.id === clip.id)) return;
+  if (voicePlaying && document.getElementById('voice-audio')?.dataset?.clipId == clip.id) return;
+  voiceQueue.push(clip);
+  if (!voicePlaying) processVoiceQueue();
+}
+
+let silentAudio = null;
+function playAudioSilent(clip) {
+  try {
+    if (!audioCtx) { silentAudioFallback(clip); return; }
+    fetch(`${API}${clip.audio_path}`)
+      .then(r => { if (!r.ok) throw new Error('HTTP '+r.status); return r.arrayBuffer(); })
+      .then(buf => audioCtx.decodeAudioData(buf))
+      .then(audioBuffer => {
+        fetch(`${API}/api/voice/${clip.id}/played`, { method: 'PUT' }).catch(() => {});
+        const src = audioCtx.createBufferSource();
+        src.buffer = audioBuffer;
+        src.connect(audioCtx.destination);
+        if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+        src.start(0);
+      })
+      .catch(() => silentAudioFallback(clip));
+  } catch(e) { silentAudioFallback(clip); }
+}
+
+function silentAudioFallback(clip) {
+  try {
+    fetch(`${API}/api/voice/${clip.id}/played`, { method: 'PUT' }).catch(() => {});
+    if (!silentAudio) silentAudio = document.getElementById('voice-audio');
+    if (!silentAudio) return;
+    silentAudio.src = `${API}${clip.audio_path}`;
+    silentAudio.load();
+    silentAudio.oncanplaythrough = () => {
+      silentAudio.play().catch(() => {});
+    };
+  } catch(e) {}
+}
+
+function processVoiceQueue() {
+  if (voiceQueue.length === 0) { voicePlaying = false; return; }
+  voicePlaying = true;
+
+  const clip = voiceQueue.shift();
+  showVoiceOverlay(clip.title);
+
+  function markPlayed() {
+    fetch(`${API}/api/voice/${clip.id}/played`, { method: 'PUT' }).catch(() => {});
+  }
+
+  function next() {
+    hideVoiceOverlay();
+    setTimeout(() => processVoiceQueue(), 800);
+  }
+
+  function playViaAudioContext() {
+    if (!audioCtx) { playViaAudioElement(); return; }
+    fetch(`${API}${clip.audio_path}`)
+      .then(r => { if (!r.ok) throw new Error('HTTP '+r.status); return r.arrayBuffer(); })
+      .then(buf => audioCtx.decodeAudioData(buf))
+      .then(audioBuffer => {
+        const src = audioCtx.createBufferSource();
+        src.buffer = audioBuffer;
+        src.connect(audioCtx.destination);
+        if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+        src.start(0);
+        src.onended = () => { markPlayed(); next(); };
+      })
+      .catch(() => playViaAudioElement());
+  }
+
+  function playViaAudioElement() {
+    const audio = document.getElementById('voice-audio');
+    audio.src   = `${API}${clip.audio_path}`;
+    audio.dataset.clipId = clip.id;
+    audio.load();
+
+    function tryPlay(retries) {
+      audio.play().then(() => {}).catch(e => {
+        if (retries > 0 && e.name === 'NotAllowedError') {
+          setTimeout(() => tryPlay(retries - 1), 1000);
+          return;
+        }
+        console.warn('Audio play failed:', e);
+        markPlayed(); next();
+      });
+    }
+
+    audio.onended = () => { markPlayed(); next(); };
+    audio.onerror = () => { markPlayed(); hideVoiceOverlay(); processVoiceQueue(); };
+    audio.oncanplaythrough = () => tryPlay(2);
+    setTimeout(() => { if (!audio.paused) return; tryPlay(1); }, 2000);
+  }
+
+  playViaAudioContext();
+}
+
+function showVoiceOverlay(title) {
+  document.getElementById('voice-title').textContent = title || 'Voice Announcement';
+  document.getElementById('voice-overlay').classList.add('active');
+}
+function hideVoiceOverlay() {
+  document.getElementById('voice-overlay').classList.remove('active');
+}
+
+// ═══════════════════════════════════════════════════════════════
+// TEXT-TO-SPEECH
+// ═══════════════════════════════════════════════════════════════
+let preferredVoice = null;
+
+function getPreferredVoice() {
+  if (preferredVoice) return preferredVoice;
+  try {
+    const voices = window.speechSynthesis.getVoices();
+    const en = v => v.lang && v.lang.startsWith('en');
+    const enVoices = voices.filter(en);
+    if (enVoices.length) preferredVoice = enVoices[0];
+  } catch(e) {}
+  return preferredVoice;
+}
+
+if (window.speechSynthesis) {
+  if (window.speechSynthesis.getVoices().length) getPreferredVoice();
+  window.speechSynthesis.onvoiceschanged = () => getPreferredVoice();
+}
+
+let ttsRepeatCount = 1;
+let ttsRepeatDone = 0;
+let ttsCurrentText = '';
+let ttsCurrentLang = 'en-US';
+let ttsCurrentRate = 0.9;
+let ttsCurrentPitch = 1.0;
+
+function speakTTS(data) {
+  if (!window.speechSynthesis) {
+    console.warn('SpeechSynthesis not supported');
+    return;
+  }
+
+  window.speechSynthesis.cancel();
+
+  ttsRepeatCount = data.repeat || 1;
+  ttsRepeatDone = 0;
+  ttsCurrentText = data.text;
+  ttsCurrentLang = data.lang   || 'en-US';
+  ttsCurrentRate = data.rate   || 0.9;
+  ttsCurrentPitch = data.pitch || 1.0;
+
+  showTTSOverlay(data);
+  document.getElementById('ttsRepeatInfo').textContent = ttsRepeatCount > 1 ? `🔁 Repeating ${ttsRepeatCount} times` : '';
+
+  let ttsTimeout = setTimeout(() => { hideTTSOverlay(); ttsRepeatDone = ttsRepeatCount; }, 60000);
+
+  function speakNext() {
+    if (ttsRepeatDone >= ttsRepeatCount) {
+      clearTimeout(ttsTimeout);
+      hideTTSOverlay();
+      return;
+    }
+    const utter = new SpeechSynthesisUtterance(ttsCurrentText);
+    utter.lang  = ttsCurrentLang;
+    utter.rate  = ttsCurrentRate;
+    utter.pitch = ttsCurrentPitch;
+    utter.voice = getPreferredVoice();
+
+    utter.onend = () => {
+      ttsRepeatDone++;
+      document.getElementById('ttsRepeatInfo').textContent =
+        ttsRepeatCount > 1 ? `🔁 ${ttsRepeatDone}/${ttsRepeatCount} repeats` : '';
+      setTimeout(speakNext, 600);
+    };
+    utter.onerror = () => {
+      ttsRepeatDone++;
+      setTimeout(speakNext, 600);
+    };
+    try {
+      window.speechSynthesis.speak(utter);
+    } catch(e) { ttsRepeatDone++; speakNext(); }
+  }
+
+  function startTTS() {
+    setTimeout(speakNext, 400);
+  }
+  if (window.speechSynthesis.getVoices().length > 0) {
+    startTTS();
+  } else {
+    window.speechSynthesis.onvoiceschanged = startTTS;
+    setTimeout(startTTS, 2000);
+  }
+}
+
+function showTTSOverlay(data) {
+  document.getElementById('tts-text').textContent   = data.text;
+  document.getElementById('tts-sender').textContent = data.sent_by ? `From: ${data.sent_by}` : '';
+  document.getElementById('tts-overlay').classList.add('active');
+}
+function hideTTSOverlay() {
+  document.getElementById('tts-overlay').classList.remove('active');
+  if (window.speechSynthesis) window.speechSynthesis.cancel();
+}
+
+// ═══════════════════════════════════════════════════════════════
+// VOICE POLLING
+// ═══════════════════════════════════════════════════════════════
+let voicePollTimer = null;
+
+function startVoicePolling() {}
+
+// ═══════════════════════════════════════════════════════════════
+// EMERGENCY
+// ═══════════════════════════════════════════════════════════════
+let emergencyVoiceTimer = null;
+let emergencyRepeatCount = 0;
+let emergencyRepeatDone = 0;
+
+function showEmergency(data) {
+  document.getElementById('emergency-message').textContent = data.message;
+  document.getElementById('emergency-sender').textContent  = data.sent_by ? `Sent by: ${data.sent_by}` : '';
+  document.getElementById('emergency-overlay').classList.add('active');
+}
+
+function showEmergencyVoice(data) {
+  emergencyRepeatCount = data.repeat || 1;
+  emergencyRepeatDone = 0;
+  const info = document.getElementById('emergencyVoiceInfo');
+  info.style.display = 'block';
+  info.textContent = emergencyRepeatCount > 1 ? `🔊 Speaking ${emergencyRepeatCount} times...` : '🔊 Speaking...';
+
+  try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch(e) {}
+
+  function speakNextEmergency() {
+    if (!document.getElementById('emergency-overlay').classList.contains('active')) return;
+    if (emergencyRepeatDone >= emergencyRepeatCount) {
+      info.textContent = '🔊 Voice alert complete';
+      return;
+    }
+    const utter = new SpeechSynthesisUtterance(data.message);
+    utter.lang = 'en-US';
+    utter.rate = 0.9;
+    utter.voice = getPreferredVoice();
+    utter.onend = () => {
+      emergencyRepeatDone++;
+      info.textContent = emergencyRepeatCount > 1 ? `🔊 ${emergencyRepeatDone}/${emergencyRepeatCount} repeats` : '🔊 Speaking...';
+      emergencyVoiceTimer = setTimeout(speakNextEmergency, 500);
+    };
+    utter.onerror = () => {
+      if (!document.getElementById('emergency-overlay').classList.contains('active')) return;
+      emergencyRepeatDone++;
+      emergencyVoiceTimer = setTimeout(speakNextEmergency, 500);
+    };
+    try { window.speechSynthesis.speak(utter); } catch(e) {
+      if (!document.getElementById('emergency-overlay').classList.contains('active')) return;
+      emergencyRepeatDone++; speakNextEmergency();
+    }
+  }
+  setTimeout(speakNextEmergency, 400);
+}
+
+function dismissEmergency() {
+  document.getElementById('emergency-overlay').classList.remove('active');
+  stopSiren();
+  try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch(e) {}
+}
+
+let sirenSrc = null;
+let sirenGain = null;
+
+function startSiren() {
+  stopSiren();
+  try {
+    const ctx = audioCtx;
+    if (!ctx || ctx.state === 'suspended') {
+      if (ctx) ctx.resume().catch(() => {});
+      return;
+    }
+
+    const sr = 48000, len = sr * 2;
+    const buf = ctx.createBuffer(1, len, sr);
+    const ch = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) {
+      const t = i / sr;
+      const cycle = t % 0.5;
+      const freq = cycle < 0.25 ? 800 + (cycle / 0.25) * 300 : 1100 - ((cycle - 0.25) / 0.25) * 300;
+      ch[i] = Math.sin(2 * Math.PI * freq * t) * 0.3;
+    }
+
+    sirenSrc = ctx.createBufferSource();
+    sirenSrc.buffer = buf;
+    sirenSrc.loop = true;
+    sirenGain = ctx.createGain();
+    sirenGain.gain.value = 0.4;
+    sirenSrc.connect(sirenGain);
+    sirenGain.connect(ctx.destination);
+    sirenSrc.start();
+  } catch(e) {}
+}
+
+function stopSiren() {
+  try { if (sirenSrc) { sirenSrc.stop(); sirenSrc.disconnect(); sirenSrc = null; } } catch(e) {}
+  try { if (sirenGain) { sirenGain.disconnect(); sirenGain = null; } } catch(e) {}
+}
+
+// ═══════════════════════════════════════════════════════════════
+// WEBSOCKET
+// ═══════════════════════════════════════════════════════════════
+let wsReconnectCount = 0;
+
+function connectWS() {
+  const ws = new WebSocket(WS);
+
+  ws.onopen = () => {
+    console.log('WS connected');
+    clearTimeout(wsReconnectTimer);
+    wsReconnectCount = 0;
+  };
+
+  ws.onmessage = (e) => {
+    try {
+      const msg = JSON.parse(e.data);
+      handleWSMessage(msg);
+    } catch(err) { console.warn('WS parse error', err); }
+  };
+
+  ws.onclose = () => {
+    wsReconnectCount++;
+    if (wsReconnectCount > 10) {
+      console.log('Too many reconnects — reloading page');
+      location.reload();
+      return;
+    }
+    console.log('WS disconnected — reconnecting in 3s');
+    wsReconnectTimer = setTimeout(connectWS, 3000);
+  };
+
+  ws.onerror = () => ws.close();
+}
+
+function handleWSMessage(msg) {
+  const { type, data } = msg;
+
+  switch (type) {
+    case 'NEW_ANNOUNCEMENT':
+    case 'UPDATE_ANNOUNCEMENT':
+    case 'DELETE_ANNOUNCEMENT':
+      loadAnnouncements();
+      break;
+
+    case 'NEW_VOICE':
+      if (data.title && (data.title.startsWith('TTS:') || data.title.startsWith('🚨') || data.title.startsWith('📢'))) {
+        playAudioSilent(data);
+      } else {
+        enqueueVoice(data);
+      }
+      break;
+
+    case 'TTS_ANNOUNCE':
+      speakTTS(data);
+      break;
+
+    case 'EMERGENCY_ALERT':
+      showEmergency(data);
+      stopSiren();
+      if (data.severity === 'critical') startSiren();
+      if (data.voice_alert) showEmergencyVoice(data);
+      break;
+
+    case 'EMERGENCY_DISMISS':
+      dismissEmergency();
+      break;
+
+    case 'NEW_SCHEDULE':
+    case 'UPDATE_SCHEDULE':
+    case 'DELETE_SCHEDULE':
+      loadSchedules();
+      break;
+
+    case 'UNIVERSITY_UPDATE':
+      applyBranding(data);
+      break;
+
+    case 'DISPLAY_COUNT':
+      updateDisplayCount(data.count);
+      break;
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════
+// BROADCASTCHANNEL
+// ═══════════════════════════════════════════════════════════════
+function setupBroadcastChannel() {
+  if (!window.BroadcastChannel) return;
+  const bc = new BroadcastChannel('eduboard_displays');
+
+  bc.postMessage({ type: 'HELLO' });
+  let count = 1;
+  const others = new Set();
+
+  bc.onmessage = (e) => {
+    if (e.data.type === 'HELLO') {
+      others.add(e.data.id || Math.random());
+      count = 1 + others.size;
+      updateDisplayCount(count);
+      bc.postMessage({ type: 'ACK', id: Date.now() });
+    }
+    if (e.data.type === 'ACK') {
+      others.add(e.data.id);
+      count = 1 + others.size;
+      updateDisplayCount(count);
+    }
+  };
+}
+
+function updateDisplayCount(n) {
+  const el = document.getElementById('display-counter');
+  el.textContent = `📺 ${n} screen${n !== 1 ? 's' : ''} online`;
+}
+
+// ═══════════════════════════════════════════════════════════════
+// VIEW COUNT
+// ═══════════════════════════════════════════════════════════════
+function incrementView(id) {
+  fetch(`${API}/api/announcements/${id}/view`, { method: 'POST' }).catch(() => {});
+}
+
+// ═══════════════════════════════════════════════════════════════
+// COUNTDOWNS
+// ═══════════════════════════════════════════════════════════════
+function startCountdownTimer() {
+  renderCountdowns();
+  setInterval(renderCountdowns, 60000);
+}
+
+function renderCountdowns() {}
+
+// ═══════════════════════════════════════════════════════════════
+// HELPERS
+// ═══════════════════════════════════════════════════════════════
+function safeJson(str, fallback = []) {
+  if (!str) return fallback;
+  try { return JSON.parse(str); } catch { return fallback; }
+}
+
+function getCatColor(cat) {
+  return {
+    announcement: '#7c3aed',
+    academic:     '#2563eb',
+    sports:       '#16a34a',
+    events:       '#ea580c',
+    event:        '#ea580c',
+    urgent:       '#dc2626',
+    emergency:    '#dc2626',
+    general:      '#6b7280'
+  }[cat?.toLowerCase()] || '#6b7280';
+}
+
+function escHtml(str) {
+  if (!str) return '';
+  return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function timeAgo(dateStr) {
+  if (!dateStr) return '';
+  const diff = Date.now() - new Date(dateStr);
+  const m = Math.floor(diff/60000);
+  const h = Math.floor(m/60);
+  const d = Math.floor(h/24);
+  if (d > 0)  return `${d}d ago`;
+  if (h > 0)  return `${h}h ago`;
+  if (m > 0)  return `${m}m ago`;
+  return 'Just now';
+}
+
+function getTodayName() {
+  return ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][new Date().getDay()];
+}
+</script>
+</body>
+</html>

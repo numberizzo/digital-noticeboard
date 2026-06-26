@@ -1,0 +1,167 @@
+const Database = require('better-sqlite3');
+const bcrypt = require('bcryptjs');
+const path = require('path');
+
+const DB_PATH = path.join(__dirname, 'eduboard.db');
+let db;
+
+function getDb() {
+  if (!db) {
+    db = new Database(DB_PATH);
+    db.pragma('journal_mode = WAL');
+    db.pragma('foreign_keys = ON');
+  }
+  return db;
+}
+
+function initDatabase() {
+  const db = getDb();
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS users (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      username TEXT UNIQUE NOT NULL,
+      password TEXT NOT NULL,
+      full_name TEXT DEFAULT '',
+      email TEXT DEFAULT '',
+      avatar TEXT DEFAULT '',
+      role TEXT DEFAULT 'admin',
+      is_active INTEGER DEFAULT 1,
+      created_at TEXT DEFAULT (datetime('now')),
+      last_login TEXT
+    );
+
+    CREATE TABLE IF NOT EXISTS announcements (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      title TEXT NOT NULL,
+      content TEXT NOT NULL,
+      category TEXT DEFAULT 'General',
+      priority TEXT DEFAULT 'normal',
+      status TEXT DEFAULT 'active',
+      author TEXT DEFAULT '',
+      image TEXT DEFAULT '',
+      video TEXT DEFAULT '',
+      voice_url TEXT DEFAULT '',
+      views INTEGER DEFAULT 0,
+      target_audience TEXT DEFAULT 'all',
+      tags TEXT DEFAULT '',
+      additional_info TEXT DEFAULT '',
+      start_date TEXT,
+      end_date TEXT,
+      created_by INTEGER REFERENCES users(id),
+      created_at TEXT DEFAULT (datetime('now')),
+      updated_at TEXT DEFAULT (datetime('now'))
+    );
+
+    CREATE TABLE IF NOT EXISTS voice_recordings (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      title TEXT NOT NULL,
+      filename TEXT,
+      file_url TEXT,
+      duration REAL DEFAULT 0,
+      author TEXT DEFAULT '',
+      is_active INTEGER DEFAULT 1,
+      plays INTEGER DEFAULT 0,
+      created_by INTEGER REFERENCES users(id),
+      created_at TEXT DEFAULT (datetime('now'))
+    );
+
+    CREATE TABLE IF NOT EXISTS schedules (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      title TEXT NOT NULL,
+      time TEXT NOT NULL,
+      alert_time TEXT,
+      date TEXT,
+      end_date TEXT,
+      repeat_days TEXT DEFAULT 'Everyday',
+      is_active INTEGER DEFAULT 1,
+      description TEXT DEFAULT '',
+      created_by INTEGER REFERENCES users(id),
+      created_at TEXT DEFAULT (datetime('now'))
+    );
+
+    CREATE TABLE IF NOT EXISTS displays (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      name TEXT NOT NULL,
+      location TEXT DEFAULT '',
+      status TEXT DEFAULT 'online',
+      last_seen TEXT,
+      orientation TEXT DEFAULT 'landscape',
+      resolution TEXT DEFAULT '1920x1080',
+      is_active INTEGER DEFAULT 1,
+      dark_mode INTEGER DEFAULT 0,
+      brightness INTEGER DEFAULT 100,
+      volume INTEGER DEFAULT 50,
+      created_at TEXT DEFAULT (datetime('now'))
+    );
+
+    CREATE TABLE IF NOT EXISTS university_settings (
+      key TEXT PRIMARY KEY,
+      value TEXT
+    );
+
+    CREATE TABLE IF NOT EXISTS notifications (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      message TEXT NOT NULL,
+      type TEXT DEFAULT 'info',
+      icon TEXT DEFAULT 'bell',
+      link TEXT DEFAULT '',
+      is_read INTEGER DEFAULT 0,
+      created_at TEXT DEFAULT (datetime('now'))
+    );
+
+    CREATE TABLE IF NOT EXISTS activity_log (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      action TEXT NOT NULL,
+      description TEXT NOT NULL,
+      icon TEXT DEFAULT 'info-circle',
+      color TEXT DEFAULT 'primary',
+      admin_name TEXT DEFAULT '',
+      admin_id INTEGER,
+      created_at TEXT DEFAULT (datetime('now'))
+    );
+
+    CREATE TABLE IF NOT EXISTS ai_settings (
+      key TEXT PRIMARY KEY,
+      value TEXT
+    );
+  `);
+
+  const adminExists = db.prepare('SELECT id FROM users WHERE username = ?').get('admin');
+  if (!adminExists) {
+    const hash = bcrypt.hashSync('admin123', 10);
+    db.prepare('INSERT INTO users (username, password, full_name, role) VALUES (?, ?, ?, ?)')
+      .run('admin', hash, 'Super Admin', 'super_admin');
+    console.log('👤  Default admin user created (admin / admin123)');
+  }
+
+  const displayExists = db.prepare('SELECT id FROM displays WHERE name = ?').get('Main Hall Display');
+  if (!displayExists) {
+    db.prepare('INSERT INTO displays (name, location, is_active) VALUES (?, ?, ?)')
+      .run('Main Hall Display', 'Main Hall', 1);
+    console.log('🖥️  Default display created');
+  }
+
+  console.log('✅ Database initialized');
+  return Promise.resolve();
+}
+
+function run(sql, params = []) {
+  const d = getDb();
+  const stmt = d.prepare(sql);
+  const result = stmt.run(...params);
+  return Promise.resolve({ lastID: result.lastInsertRowid, changes: result.changes });
+}
+
+function get(sql, params = []) {
+  const d = getDb();
+  const stmt = d.prepare(sql);
+  return Promise.resolve(stmt.get(...params));
+}
+
+function all(sql, params = []) {
+  const d = getDb();
+  const stmt = d.prepare(sql);
+  return Promise.resolve(stmt.all(...params));
+}
+
+module.exports = { initDatabase, run, get, all, getDb };
