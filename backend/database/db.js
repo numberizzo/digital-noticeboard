@@ -141,6 +141,51 @@ function initDatabase() {
     console.log('🖥️  Default display created');
   }
 
+  // ── Seed demo data if database is empty ─────────────────────────────────────
+  const annCount = db.prepare('SELECT COUNT(*) as cnt FROM announcements').get().cnt;
+  if (annCount === 0) {
+    const adminUser = db.prepare('SELECT id FROM users WHERE username = ?').get('admin');
+    const adminId = adminUser ? adminUser.id : 1;
+
+    const demoAnnouncements = [
+      { title: 'Welcome to EduBoard', content: 'Welcome to the digital notice board system! This platform helps keep everyone informed with real-time announcements, schedules, and alerts.', category: 'General', priority: 'high', status: 'active', is_pinned: 1 },
+      { title: 'Mid-Semester Break Schedule', content: 'The mid-semester break will begin next Monday. Classes will resume the following Wednesday. Please check the schedule for exact dates.', category: 'Academic', priority: 'normal', status: 'active', is_pinned: 0 },
+      { title: 'Campus Safety Notice', content: 'All students and staff are reminded to carry their ID badges at all times. Visitors must register at the main reception.', category: 'Safety', priority: 'high', status: 'active', is_pinned: 0 },
+      { title: 'Annual Science Fair', content: 'The Annual Science Fair will be held in the Main Hall on the last Friday of this month. All departments are encouraged to participate.', category: 'Events', priority: 'normal', status: 'active', is_pinned: 0 },
+      { title: 'Library Hours Extended', content: 'The university library will remain open until 10 PM during the examination period. Weekend hours: 9 AM - 6 PM.', category: 'Academic', priority: 'normal', status: 'active', is_pinned: 0 },
+    ];
+
+    const insertAnn = db.prepare(
+      'INSERT INTO announcements (title, content, category, priority, status, is_pinned, created_by, author) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
+    );
+    for (const a of demoAnnouncements) {
+      insertAnn.run(a.title, a.content, a.category, a.priority, a.status, a.is_pinned, adminId, 'System');
+    }
+    console.log(`📢  Seeded ${demoAnnouncements.length} demo announcements`);
+  }
+
+  const schedCount = db.prepare('SELECT COUNT(*) as cnt FROM schedules').get().cnt;
+  if (schedCount === 0) {
+    const adminUser = db.prepare('SELECT id FROM users WHERE username = ?').get('admin');
+    const adminId = adminUser ? adminUser.id : 1;
+
+    const demoSchedules = [
+      { title: 'Morning Bell', time: '08:00', alert_time: '08:00', repeat_days: 'Weekdays', color: '#3b82f6', description: 'Start of classes' },
+      { title: 'Break Time', time: '10:30', alert_time: '10:30', repeat_days: 'Weekdays', color: '#22c55e', description: 'Morning break' },
+      { title: 'Lunch Break', time: '12:30', alert_time: '12:30', repeat_days: 'Weekdays', color: '#f59e0b', description: 'Lunch hour' },
+      { title: 'Afternoon Bell', time: '14:00', alert_time: '14:00', repeat_days: 'Weekdays', color: '#8b5cf6', description: 'Afternoon session begins' },
+      { title: 'End of Day', time: '16:00', alert_time: '16:00', repeat_days: 'Weekdays', color: '#ef4444', description: 'End of classes' },
+    ];
+
+    const insertSched = db.prepare(
+      'INSERT INTO schedules (title, time, alert_time, repeat_days, color, description, created_by) VALUES (?, ?, ?, ?, ?, ?, ?)'
+    );
+    for (const s of demoSchedules) {
+      insertSched.run(s.title, s.time, s.alert_time, s.repeat_days, s.color, s.description, adminId);
+    }
+    console.log(`🔔  Seeded ${demoSchedules.length} demo schedules`);
+  }
+
   const cols = db.prepare("PRAGMA table_info('users')").all().map(c => c.name);
   if (!cols.includes('phone')) db.exec("ALTER TABLE users ADD COLUMN phone TEXT DEFAULT ''");
   if (!cols.includes('bio')) db.exec("ALTER TABLE users ADD COLUMN bio TEXT DEFAULT ''");

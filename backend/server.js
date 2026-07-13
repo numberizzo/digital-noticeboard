@@ -58,6 +58,9 @@ app.use(cors());
 app.use(express.json({ limit: '50mb' }));
 app.use(express.urlencoded({ extended: true, limit: '50mb' }));
 
+// Trust proxy (needed for rate limiting / secure cookies behind reverse proxies)
+app.set('trust proxy', 1);
+
 // ── Static files ──────────────────────────────────────────────────────────────
 app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 app.use('/login',   express.static(path.join(__dirname, '../frontend/login')));
@@ -137,7 +140,12 @@ function playBellSound() {
     }
     const tmp = path.join(__dirname, '..', 'bell_temp.wav');
     require('fs').writeFileSync(tmp, buf);
-    exec(`powershell -c "(New-Object Media.SoundPlayer '${tmp.replace(/'/g,"''")}').PlaySync(); Remove-Item '${tmp.replace(/'/g,"''")}'"`, { timeout: 30000 });
+    if (process.platform === 'win32') {
+      exec(`powershell -c "(New-Object Media.SoundPlayer '${tmp.replace(/'/g,"''")}').PlaySync(); Remove-Item '${tmp.replace(/'/g,"''")}'"`, { timeout: 30000 });
+    } else {
+      // On Linux/Mac, try aplay or afplay; clean up after
+      exec(`aplay "${tmp}" 2>/dev/null || afplay "${tmp}" 2>/dev/null; rm -f "${tmp}"`, { timeout: 30000 });
+    }
   } catch(e) { /* silent */ }
 }
 
@@ -212,7 +220,11 @@ initDatabase().then(() => {
     console.log(`║  🖥️ Display  →  http://${wifiIP}:${PORT}/display/display.html    ║`);
     console.log('╚══════════════════════════════════════════════════════════════╝\n');
     console.log(`👉 Open http://127.0.0.1:${PORT} in your browser`);
-    try { exec(`start http://127.0.0.1:${PORT}`); } catch(e) { /* ignore */ }
+    if (process.platform === 'win32') {
+      try { exec(`start http://127.0.0.1:${PORT}`); } catch(e) { /* ignore */ }
+    } else if (process.platform === 'darwin') {
+      try { exec(`open http://127.0.0.1:${PORT}`); } catch(e) { /* ignore */ }
+    }
 
     // ── Schedule alert checker ──────────────────────────────────────────────
     startScheduleChecker();

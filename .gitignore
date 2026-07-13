@@ -5,7 +5,11 @@ frontend/node_modules/
 *.db
 *.db-shm
 *.db-wal
+*.log
 bell_temp.wav
+backend/certs/
+uploads/
+!uploads/.gitkeep
 backend/uploads/branding/*
 !backend/uploads/branding/.gitkeep
 backend/uploads/audio/*
