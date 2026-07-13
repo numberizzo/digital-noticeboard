@@ -25,8 +25,8 @@ async function logActivity(action, description, icon = 'info-circle', color = 'p
 
     if (notifyTypes[action]) {
       await run(
-        'INSERT INTO notifications (message, type, icon) VALUES (?, ?, ?)',
-        [description, notifyTypes[action].type, notifyTypes[action].icon]
+        'INSERT INTO notifications (title, message, type, icon) VALUES (?, ?, ?, ?)',
+        [description.length > 50 ? description.substring(0, 50) + '...' : description, description, notifyTypes[action].type, notifyTypes[action].icon]
       );
     }
   } catch (e) {

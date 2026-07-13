@@ -52,6 +52,7 @@ router.post('/', authenticate, async (req, res) => {
     const schedule = await get('SELECT * FROM schedules WHERE id = ?', [result.lastID]);
     // Add frontend-friendly aliases
     if (schedule) { schedule.message = schedule.description; schedule.alert_time = schedule.time; }
+    try { const b = req.app.get('broadcast'); if (b) b({ type: 'NEW_SCHEDULE', data: schedule }); } catch(e) {}
     res.json(schedule);
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -74,6 +75,7 @@ router.put('/:id', authenticate, async (req, res) => {
     if (fields.length === 0) return res.status(400).json({ error: 'No fields to update' });
     values.push(req.params.id);
     await run(`UPDATE schedules SET ${fields.join(', ')} WHERE id = ?`, values);
+    try { const b = req.app.get('broadcast'); if (b) b({ type: 'UPDATE_SCHEDULE', data: await get('SELECT * FROM schedules WHERE id = ?', [req.params.id]) }); } catch(e) {}
     res.json({ success: true });
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -83,6 +85,7 @@ router.put('/:id', authenticate, async (req, res) => {
 router.delete('/:id', authenticate, async (req, res) => {
   try {
     await run('DELETE FROM schedules WHERE id = ?', [req.params.id]);
+    try { const b = req.app.get('broadcast'); if (b) b({ type: 'DELETE_SCHEDULE', data: { id: parseInt(req.params.id) } }); } catch(e) {}
     res.json({ success: true });
   } catch (err) {
     res.status(500).json({ error: err.message });

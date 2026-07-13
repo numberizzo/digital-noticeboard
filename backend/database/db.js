@@ -152,6 +152,13 @@ function initDatabase() {
   const dispCols = db.prepare("PRAGMA table_info('displays')").all().map(c => c.name);
   if (!dispCols.includes('group_name')) db.exec("ALTER TABLE displays ADD COLUMN group_name TEXT DEFAULT 'Default'");
   if (!dispCols.includes('ip_address')) db.exec("ALTER TABLE displays ADD COLUMN ip_address TEXT DEFAULT ''");
+  if (!dispCols.includes('orientation')) db.exec("ALTER TABLE displays ADD COLUMN orientation TEXT DEFAULT 'landscape'");
+  if (!dispCols.includes('resolution')) db.exec("ALTER TABLE displays ADD COLUMN resolution TEXT DEFAULT '1920x1080'");
+  if (!dispCols.includes('dark_mode')) db.exec("ALTER TABLE displays ADD COLUMN dark_mode INTEGER DEFAULT 0");
+  if (!dispCols.includes('brightness')) db.exec("ALTER TABLE displays ADD COLUMN brightness INTEGER DEFAULT 100");
+  if (!dispCols.includes('volume')) db.exec("ALTER TABLE displays ADD COLUMN volume INTEGER DEFAULT 50");
+  if (!dispCols.includes('status')) db.exec("ALTER TABLE displays ADD COLUMN status TEXT DEFAULT 'online'");
+  if (!dispCols.includes('last_seen')) db.exec("ALTER TABLE displays ADD COLUMN last_seen TEXT");
 
   // Force-add missing announcements columns (ignore "duplicate column" errors)
   const addCol = (colDef) => { try { db.exec(`ALTER TABLE announcements ADD COLUMN ${colDef}`); } catch(e) { /* column may already exist */ } };
@@ -180,6 +187,10 @@ function initDatabase() {
   const addSchedCol = (colDef) => { try { db.exec(`ALTER TABLE schedules ADD COLUMN ${colDef}`); } catch(e) {} };
   addSchedCol("color TEXT DEFAULT '#3b82f6'");
   addSchedCol("message TEXT DEFAULT ''");
+  addSchedCol("time TEXT");
+  addSchedCol("description TEXT DEFAULT ''");
+  addSchedCol("date TEXT");
+  addSchedCol("end_date TEXT");
 
   // Force-add missing activity_log columns
   const addActCol = (colDef) => { try { db.exec(`ALTER TABLE activity_log ADD COLUMN ${colDef}`); } catch(e) {} };
@@ -188,6 +199,7 @@ function initDatabase() {
   // Force-add missing notifications columns
   const addNotifCol = (colDef) => { try { db.exec(`ALTER TABLE notifications ADD COLUMN ${colDef}`); } catch(e) {} };
   addNotifCol("link TEXT DEFAULT ''");
+  addNotifCol("title TEXT DEFAULT ''");
 
   console.log('✅ Database initialized');
   return Promise.resolve();

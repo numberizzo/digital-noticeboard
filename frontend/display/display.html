@@ -335,8 +335,8 @@ body.presentation:hover { cursor: default; }
   align-self: flex-start;
 }
 .ann-title {
-  font-size: 26px;
-  font-weight: 800;
+  font-size: 48px;
+  font-weight: 700;
   line-height: 1.3;
   margin-bottom: 12px;
   color: var(--text);
@@ -344,9 +344,9 @@ body.presentation:hover { cursor: default; }
   flex-shrink: 0;
 }
 .ann-content {
-  font-size: 16px;
+  font-size: 22px;
   color: var(--muted);
-  line-height: 1.7;
+  line-height: 1.8;
   flex: 1;
   overflow: hidden;
 }
@@ -565,8 +565,8 @@ body.presentation:hover { cursor: default; }
   #school-name { font-size: 18px; }
   #clock { font-size: 32px; }
   .ann-card { padding: 22px 24px; }
-  .ann-title { font-size: 22px; }
-  .ann-content { font-size: 14px; }
+  .ann-title { font-size: 38px; }
+  .ann-content { font-size: 18px; }
   #left-panel { padding: 16px; }
   #right-panel { padding: 16px 16px 16px 0; }
   #info-bar { padding: 8px 14px; font-size: 11px; }
@@ -592,8 +592,8 @@ body.presentation:hover { cursor: default; }
   #school-name { font-size: 16px; }
   #clock { font-size: 26px; }
   .ann-card { padding: 20px; }
-  .ann-title { font-size: 20px; }
-  .ann-content { font-size: 14px; }
+  .ann-title { font-size: 32px; }
+  .ann-content { font-size: 18px; }
 }
 
 @media (max-width: 600px) {
@@ -602,7 +602,7 @@ body.presentation:hover { cursor: default; }
   #school-name { font-size: 14px; }
   #school-logo { width: 36px; height: 36px; }
   .ann-card { padding: 16px; }
-  .ann-title { font-size: 18px; }
+  .ann-title { font-size: 26px; }
   #header-right { gap: 12px; }
   #presentation-btn { display: none !important; }
 }
@@ -618,8 +618,8 @@ body.presentation:hover { cursor: default; }
   #left-panel { padding: 28px 28px 24px; }
   #right-panel { padding: 28px 28px 24px 0; }
   .ann-card { padding: 36px 40px; border-radius: 20px; }
-  .ann-title { font-size: 34px; }
-  .ann-content { font-size: 20px; }
+  .ann-title { font-size: 60px; }
+  .ann-content { font-size: 28px; }
   .ann-cat-badge { font-size: 13px; padding: 6px 18px; }
   #info-bar { font-size: 14px; padding: 12px 20px; }
   .ticker-item { font-size: 18px; padding: 0 44px; }
@@ -1190,7 +1190,7 @@ function applySettings() {
   slideDuration = parseInt(localStorage.getItem('eb_slide_duration') || '6') * 1000;
 
   fetch('/api/university/public').then(r => r.json()).then(data => {
-    if (data.settings) applyBranding(data.settings);
+    applyBranding(data);
   }).catch(() => {});
 }
 
@@ -1207,6 +1207,9 @@ function applyBranding(s) {
   }
   if (s.accent_color) {
     document.documentElement.style.setProperty('--accent', s.accent_color);
+  }
+  if (s.bg_color) {
+    document.documentElement.style.setProperty('--bg', s.bg_color);
   }
   if (s.dark_mode === 'true') {
     document.documentElement.setAttribute('data-theme', 'dark');
@@ -1605,23 +1608,31 @@ function renderSchedules(schedules) {
   el.textContent = `${next.title} @ ${next.alert_time}`;
 }
 
+let _lastSchedAlertMin = '';
 function startScheduleEngine(schedules) {
-  setInterval(() => {
+  if (window._schedInterval) { clearTimeout(window._schedInterval); window._schedInterval = null; }
+  let _lastSchedMin = '';
+  function tick() {
     const now   = new Date();
     const hhmm  = `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
-    const today = getTodayName();
-
-    schedules.forEach(s => {
-      if (!s.is_active || s.alert_time !== hhmm) return;
-      if (now.getSeconds() > 5) return;
-
-      const shouldFire = s.repeat_days === 'Everyday' || s.repeat_days === today ||
-        (s.repeat_days === 'Weekdays' && ['Monday','Tuesday','Wednesday','Thursday','Friday'].includes(today)) ||
-        (s.repeat_days === 'Weekends' && ['Saturday','Sunday'].includes(today));
-
-      if (shouldFire) showSchedulePopup(s);
-    });
-  }, 5000);
+    if (hhmm !== _lastSchedMin) {
+      _lastSchedMin = hhmm;
+      const today = getTodayName();
+      schedules.forEach(s => {
+        if (!s.is_active || s.alert_time !== hhmm) return;
+        const shouldFire = s.repeat_days === 'Everyday' || s.repeat_days === today ||
+          (s.repeat_days === 'Weekdays' && ['Monday','Tuesday','Wednesday','Thursday','Friday'].includes(today)) ||
+          (s.repeat_days === 'Weekends' && ['Saturday','Sunday'].includes(today));
+        if (shouldFire) {
+          showSchedulePopup(s);
+          if (_lastSchedAlertMin !== hhmm) { playBell(); _lastSchedAlertMin = hhmm; }
+        }
+      });
+    }
+    const ms = (60 - now.getSeconds()) * 1000 - now.getMilliseconds();
+    window._schedInterval = setTimeout(tick, ms || 60000);
+  }
+  tick();
 }
 
 function showSchedulePopup(s) {
@@ -2057,6 +2068,17 @@ function handleWSMessage(msg) {
     case 'UPDATE_SCHEDULE':
     case 'DELETE_SCHEDULE':
       loadSchedules();
+      break;
+
+    case 'schedule_alert':
+      _lastSchedAlertMin = data.time || data.alert_time;
+      showSchedulePopup({
+        alert_time: _lastSchedAlertMin,
+        title: data.title,
+        message: data.description || data.message || '',
+        color: data.color
+      });
+      playBell();
       break;
 
     case 'UNIVERSITY_UPDATE':

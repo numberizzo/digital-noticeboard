@@ -117,10 +117,10 @@ router.post('/emergency', authenticate, async (req, res) => {
   try {
     const { message, severity, voice_alert, repeat } = req.body;
     if (!message) return res.status(400).json({ error: 'Message is required' });
+    try { await run('INSERT INTO notifications (message, type, icon) VALUES (?, ?, ?)', [message, 'emergency', 'exclamation-triangle']); } catch(e) {}
+    logActivity('trigger_emergency', `Emergency alert: ${message.substring(0, 50)}`, 'exclamation-triangle', 'danger', req.admin.full_name || req.admin.username, req.admin.id);
     const broadcast = req.app.get('broadcast');
     if (broadcast) broadcast({ type: 'emergency', data: { message, severity: severity || 'critical', voice_alert: voice_alert || false, repeat: repeat || 3 } });
-    await run('INSERT INTO notifications (message, type, icon) VALUES (?, ?, ?)', [message, 'emergency', 'exclamation-triangle']);
-    logActivity('trigger_emergency', `Emergency alert: ${message.substring(0, 50)}`, 'exclamation-triangle', 'danger', req.admin.full_name || req.admin.username, req.admin.id);
     res.json({ success: true });
   } catch (err) {
     res.status(500).json({ error: err.message });

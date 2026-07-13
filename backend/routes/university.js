@@ -42,7 +42,7 @@ router.get('/public', async (req, res) => {
   try {
     const rows = await all('SELECT * FROM university_settings');
     const settings = {};
-    const allowed = ['university_name', 'university_motto', 'university_logo', 'primary_color', 'secondary_color', 'accent_color', 'favicon'];
+    const allowed = ['university_name', 'university_motto', 'university_logo', 'primary_color', 'secondary_color', 'accent_color', 'bg_color', 'favicon', 'dark_mode', 'slide_duration', 'weather_city', 'show_weather', 'show_qr', 'tv_mode'];
     rows.forEach(r => {
       if (allowed.includes(r.key)) settings[r.key] = r.value;
     });

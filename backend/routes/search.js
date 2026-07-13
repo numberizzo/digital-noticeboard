@@ -25,7 +25,12 @@ router.get('/', authenticate, async (req, res) => {
       [pattern, pattern]
     );
 
-    res.json({ announcements, schedules, displays });
+    const results = [
+      ...announcements.map(a => ({ type: 'Announcement', title: a.title, page: 'announcements', id: a.id })),
+      ...schedules.map(s => ({ type: 'Schedule', title: s.title, page: 'schedules', id: s.id })),
+      ...displays.map(d => ({ type: 'Display', title: d.name, page: 'displays', id: d.id }))
+    ];
+    res.json({ results });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }

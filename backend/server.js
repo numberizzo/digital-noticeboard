@@ -144,26 +144,32 @@ function playBellSound() {
 // ── Schedule alert checker ────────────────────────────────────────────────────
 function startScheduleChecker() {
   const dayNames = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
-  setInterval(async () => {
+  let _lastSchedMin = '';
+  async function tick() {
     try {
       const now = new Date();
       const hhmm = `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
-      if (now.getSeconds() > 5) return;
-
-      const today = dayNames[now.getDay()];
-      const rows = await all('SELECT * FROM schedules WHERE is_active = 1 AND alert_time = ?', [hhmm]);
-      for (const s of rows) {
-        const match = s.repeat_days === 'Everyday' ||
-          s.repeat_days === today ||
-          (s.repeat_days === 'Weekdays' && ['Monday','Tuesday','Wednesday','Thursday','Friday'].includes(today)) ||
-          (s.repeat_days === 'Weekends' && ['Saturday','Sunday'].includes(today));
-        if (match) {
-          broadcast({ type: 'schedule_alert', data: s });
-          playBellSound();
+      if (hhmm !== _lastSchedMin) {
+        _lastSchedMin = hhmm;
+        const today = dayNames[now.getDay()];
+        const rows = await all('SELECT * FROM schedules WHERE is_active = 1 AND alert_time = ?', [hhmm]);
+        for (const s of rows) {
+          const match = s.repeat_days === 'Everyday' ||
+            s.repeat_days === today ||
+            (s.repeat_days === 'Weekdays' && ['Monday','Tuesday','Wednesday','Thursday','Friday'].includes(today)) ||
+            (s.repeat_days === 'Weekends' && ['Saturday','Sunday'].includes(today));
+          if (match) {
+            broadcast({ type: 'schedule_alert', data: s });
+            playBellSound();
+          }
         }
       }
     } catch (e) { /* silent */ }
-  }, 5000);
+    const now = new Date();
+    const ms = (60 - now.getSeconds()) * 1000 - now.getMilliseconds();
+    setTimeout(tick, ms || 60000);
+  }
+  tick();
 }
 
 // ── Global error handlers ────────────────────────────────────

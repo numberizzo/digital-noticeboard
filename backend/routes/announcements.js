@@ -101,6 +101,8 @@ router.post('/', authenticate, (req, res, next) => {
     );
     logActivity('create_notice', `Created notice: ${title}`, 'bullhorn', 'primary', req.admin.full_name || req.admin.username, req.admin.id);
     const announcement = await get('SELECT * FROM announcements WHERE id = ?', [result.lastID]);
+    const broadcast = req.app.get('broadcast');
+    if (broadcast) broadcast({ type: 'NEW_ANNOUNCEMENT', data: announcement });
     res.json(announcement);
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -163,6 +165,8 @@ router.put('/:id', authenticate, (req, res, next) => {
     fields.push("updated_at = datetime('now')");
     values.push(req.params.id);
     await run(`UPDATE announcements SET ${fields.join(', ')} WHERE id = ?`, values);
+    const broadcast = req.app.get('broadcast');
+    if (broadcast) broadcast({ type: 'UPDATE_ANNOUNCEMENT', data: { id: req.params.id } });
     res.json({ success: true });
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -172,8 +176,11 @@ router.put('/:id', authenticate, (req, res, next) => {
 router.delete('/:id', authenticate, async (req, res) => {
   try {
     const ann = await get('SELECT title FROM announcements WHERE id = ?', [req.params.id]);
+    if (!ann) return res.status(404).json({ error: 'Announcement not found' });
     await run('DELETE FROM announcements WHERE id = ?', [req.params.id]);
-    logActivity('delete_notice', `Deleted notice: ${ann ? ann.title : 'Unknown'}`, 'trash', 'danger', req.admin.full_name || req.admin.username, req.admin.id);
+    const broadcast = req.app.get('broadcast');
+    if (broadcast) broadcast({ type: 'DELETE_ANNOUNCEMENT', data: { id: req.params.id } });
+    logActivity('delete_notice', `Deleted notice: ${ann.title}`, 'trash', 'danger', req.admin.full_name || req.admin.username, req.admin.id);
     res.json({ success: true });
   } catch (err) {
     res.status(500).json({ error: err.message });
