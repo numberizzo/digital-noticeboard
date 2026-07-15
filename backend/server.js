@@ -12,6 +12,16 @@ const { exec }   = require('child_process');
 const { initDatabase, get, all } = require('./database/db');
 const { execSync } = require('child_process');
 
+// ── Ensure upload directories exist ────────────────────────────────────────────
+const uploadDirs = ['uploads', 'uploads/images', 'uploads/videos', 'uploads/audio', 'uploads/avatars', 'uploads/branding', 'uploads/logos'];
+uploadDirs.forEach(dir => {
+  const dirPath = path.join(__dirname, dir);
+  if (!fs.existsSync(dirPath)) {
+    fs.mkdirSync(dirPath, { recursive: true });
+    console.log(`📁  Created directory: ${dir}`);
+  }
+});
+
 const app    = express();
 const server = http.createServer(app);
 
@@ -54,7 +64,15 @@ if (fs.existsSync(certPath)) {
 }
 
 // ── Middleware ────────────────────────────────────────────────────────────────
-app.use(cors());
+const corsOptions = {
+  origin: function (origin, callback) {
+    if (!origin) return callback(null, true);
+    if (process.env.CODESPACE_NAME) return callback(null, true);
+    callback(null, true);
+  },
+  credentials: true
+};
+app.use(cors(corsOptions));
 app.use(express.json({ limit: '50mb' }));
 app.use(express.urlencoded({ extended: true, limit: '50mb' }));
 
@@ -69,7 +87,10 @@ app.get('/display/display.html', (req, res) => {
   const filePath = path.join(__dirname, '../frontend/display/display.html');
   fs.readFile(filePath, 'utf8', (err, html) => {
     if (err) return res.status(500).send('Error loading display');
-    const injected = `<script>window.__SERVER_IP = '${serverIP}';window.__SERVER_PORT = '${PORT}';</script>`;
+    const codespaceHost = process.env.CODESPACE_NAME ? `${process.env.CODESPACE_NAME}-${PORT}.app.github.dev` : null;
+    const effectiveIP = codespaceHost || serverIP;
+    const protocol = (req.headers['x-forwarded-proto'] || 'http');
+    const injected = `<script>window.__SERVER_IP = '${effectiveIP}';window.__SERVER_PORT = '${PORT}';window.__SERVER_PROTOCOL = '${protocol}';</script>`;
     res.send(html.replace('</head>', injected + '</head>'));
   });
 });
@@ -98,7 +119,30 @@ app.get('/api/health', (req, res) => res.json({ status: 'ok', clients: clients.s
 // Server info (for QR code, etc.)
 let serverIP = '127.0.0.1';
 app.get('/api/server/info', (req, res) => {
-  res.json({ ip: serverIP, port: PORT, displayURL: `http://${serverIP}:${PORT}/display/display.html` });
+  const codespaceHost = process.env.CODESPACE_NAME ? `${process.env.CODESPACE_NAME}-${PORT}.app.github.dev` : null;
+  const effectiveIP = codespaceHost || serverIP;
+  const protocol = (req.headers['x-forwarded-proto'] || req.protocol || 'http');
+  res.json({ ip: effectiveIP, port: PORT, displayURL: `${protocol}://${effectiveIP}/display/display.html` });
+});
+
+// ── 404 handler ───────────────────────────────────────────────────────────────
+app.use((req, res) => {
+  if (req.path.startsWith('/api/')) {
+    return res.status(404).json({ error: 'Endpoint not found' });
+  }
+  res.status(404).send('Page not found');
+});
+
+// ── Global error handler ──────────────────────────────────────────────────────
+app.use((err, req, res, _next) => {
+  console.error('⚠️  Request error:', err.message);
+  if (err.code === 'LIMIT_FILE_SIZE') {
+    return res.status(413).json({ error: 'File too large' });
+  }
+  if (err.code === 'LIMIT_UNEXPECTED_FILE') {
+    return res.status(400).json({ error: 'Unexpected file field' });
+  }
+  res.status(500).json({ error: 'Internal server error' });
 });
 
 // ── Server-side bell sound (plays through PC speaker) ────────────────────────
@@ -181,16 +225,24 @@ function startScheduleChecker() {
 }
 
 // ── Global error handlers ────────────────────────────────────
-process.on('unhandledRejection', (err) => console.error('⚠️ Unhandled Rejection:', err.message));
-process.on('uncaughtException', (err) => console.error('⚠️ Uncaught Exception:', err.message));
+process.on('unhandledRejection', (err) => {
+  console.error('⚠️  Unhandled Rejection:', err.message || err);
+});
+process.on('uncaughtException', (err) => {
+  console.error('⚠️  Uncaught Exception:', err.message || err);
+});
 
 // ── Start ─────────────────────────────────────────────────────────────────────
 const PORT = process.env.PORT || 3000;
 initDatabase().then(() => {
   server.listen(PORT, '0.0.0.0', () => {
     const ifaces = os.networkInterfaces();
-    let wifiIP = process.env.HOST_IP || '192.168.x.x';
-    if (!process.env.HOST_IP) {
+    let wifiIP = process.env.HOST_IP || '127.0.0.1';
+
+    // Codespaces: use the forwarded port URL
+    if (process.env.CODESPACE_NAME) {
+      wifiIP = `${process.env.CODESPACE_NAME}-${PORT}.app.github.dev`;
+    } else if (!process.env.HOST_IP) {
       const candidates = [];
       for (const name of Object.keys(ifaces)) {
         for (const iface of ifaces[name]) {
@@ -209,22 +261,30 @@ initDatabase().then(() => {
       if (candidates.length > 0) wifiIP = candidates[0].address;
     }
     serverIP = wifiIP;
-    console.log('\n╔══════════════════════════════════════════════════════════════╗');
-    console.log(`║          🎓  EduBoard AI Server is Running                    ║`);
-    console.log('╠══════════════════════════════════════════════════════════════╣');
-    console.log(`║  💻 Local    →  http://127.0.0.1:${PORT}                        ║`);
-    console.log(`║  🌐 Network  →  http://${wifiIP}:${PORT}                       ║`);
-    console.log('╠══════════════════════════════════════════════════════════════╣');
-    console.log(`║  🔐 Login    →  http://${wifiIP}:${PORT}/login/login.html       ║`);
-    console.log(`║  📊 Dashboard →  http://${wifiIP}:${PORT}/admin/dash.html        ║`);
-    console.log(`║  🖥️ Display  →  http://${wifiIP}:${PORT}/display/display.html    ║`);
-    console.log('╚══════════════════════════════════════════════════════════════╝\n');
-    console.log(`👉 Open http://127.0.0.1:${PORT} in your browser`);
-    if (process.platform === 'win32') {
-      try { exec(`start http://127.0.0.1:${PORT}`); } catch(e) { /* ignore */ }
-    } else if (process.platform === 'darwin') {
-      try { exec(`open http://127.0.0.1:${PORT}`); } catch(e) { /* ignore */ }
+
+    const env = process.env.CODESPACE_NAME ? 'Codespaces' : (process.env.NODE_ENV || 'Development');
+    const wsStatus = wss ? 'Running' : 'Error';
+
+    console.log('');
+    console.log('---------------------------------');
+    console.log('  EduBoard Server Started');
+    console.log(`  Port: ${PORT}`);
+    console.log(`  Database: Connected`);
+    console.log(`  WebSocket: ${wsStatus}`);
+    console.log(`  Environment: ${env}`);
+    console.log('---------------------------------');
+    console.log('');
+    console.log(`  Local    -> http://127.0.0.1:${PORT}`);
+    if (process.env.CODESPACE_NAME) {
+      console.log(`  Codespaces -> https://${wifiIP}`);
+    } else {
+      console.log(`  Network  -> http://${wifiIP}:${PORT}`);
     }
+    console.log('');
+    console.log(`  Login    -> /login/login.html`);
+    console.log(`  Dashboard -> /admin/dash.html`);
+    console.log(`  Display  -> /display/display.html`);
+    console.log('');
 
     // ── Schedule alert checker ──────────────────────────────────────────────
     startScheduleChecker();
@@ -233,9 +293,12 @@ initDatabase().then(() => {
     if (httpsServer) {
       const HTTPS_PORT = process.env.HTTPS_PORT || 3443;
       httpsServer.listen(HTTPS_PORT, '0.0.0.0', () => {
-        console.log(`║  🔒 HTTPS    →  https://${wifiIP}:${HTTPS_PORT}              ║`);
-        console.log('╚══════════════════════════════════════════════════════════════╝\n');
+        console.log(`  HTTPS    -> https://${wifiIP}:${HTTPS_PORT}`);
+        console.log('');
       });
     }
   });
+}).catch((err) => {
+  console.error('❌  Failed to start server:', err.message);
+  process.exit(1);
 });
